@@ -1,0 +1,23 @@
+id: prologue/registration
+title: Набор новичков
+art: loc/guild_hall
+text: |
+  Рейна кладёт перед тобой книгу и перо. «Подпись — и ты наш. Правила простые: не грабить в Эльдории, не сдавать своих, долги — железо».
+  Взамен — мешочек новичка: пояс, дорожный паёк, наплечник с гербом Рассвета.
+  На стене — доска заданий: «Гоблины у восточного утёса. Безопасно? Нет. Дорого? Да. Подробности — у Кэйла, если найдёте его живым после обеда».
+choices:
+  - label: "Подписать и принять снаряжение"
+    effects:
+      - { type: flag, key: joined_guild, value: true }
+      - { type: item, item: guild_jerkin, qty: 1 }
+      - { type: item, item: ration, qty: 2 }
+      - { type: resource, resource: gold, add: 20 }
+      - { type: log, text: "Ты вступил в гильдию «Рассвет»" }
+    next: prologue/training_yard
+  - label: "Сначала спросить об оплате"
+    if:
+      not_flag: asked_reina
+    effects:
+      - { type: flag, key: asked_reina, value: true }
+      - { type: stat, stat: luk, add: 1 }
+    next: prologue/registration

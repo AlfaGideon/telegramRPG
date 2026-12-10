@@ -1,0 +1,27 @@
+id: chapter2/night_envoy
+title: Ночной вестник
+art: char/envoy
+text: |
+  На обратном пути от стен тебя перехватывают у безлюдного переулка. Фигура в тёмном плаще, белая маска без рта, глаза — фиолетовые, как Разлом.
+  «Хозяй доволен тобой. Сердце тронуто — или нет, но выбрано. За это — знание».
+  Вестник протягивает сложенный свиток: «Что ждёт Эльдорию, когда оно проснётся полностью. Забери — и будь первым, кто выживет. Или убей меня — и будь вторым, кто попробует».
+choices:
+  - label: "Взять свиток"
+    effects:
+      - { type: flag, key: heard_envoy, value: true }
+      - { type: stat, stat: int, add: 2 }
+      - { type: relation, faction: temple, add: -5 }
+      - { type: log, text: "Ты принял свиток ночного вестника" }
+    next: chapter2/epilogue
+  - label: "Отказаться и запомнить лицо"
+    effects:
+      - { type: stat, stat: vit, add: 1 }
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter2/epilogue
+  - label: "Атаковать вестника"
+    check: { stat: str, dc: 15 }
+    effects:
+      - { type: resource, resource: xp, add: 60 }
+      - { type: relation, faction: temple, add: 5 }
+    on_success: chapter2/epilogue
+    on_fail: chapter2/epilogue

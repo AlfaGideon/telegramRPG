@@ -1,0 +1,28 @@
+id: chapter2/wounded_ally
+title: Цена союзника
+art: loc/tunnels
+text: |
+  Тени рассеялись, но союзник остался у стены: рука на боку, дыхание через зубы. «Я... нормально. Только иди».
+  Впереди — свет жертвенника и голоса людей. Внизу за тобой — уже не твои следы: что-то считает, сколько тебя осталось.
+  Он смотрит на тебя и ждёт. Это и есть та самая цена.
+choices:
+  - label: "Потащить его дальше"
+    effects:
+      - { type: flag, key: saved_ally, value: true }
+      - { type: relation, faction: guild, add: 10 }
+      - { type: resource, resource: hp, add: -10 }
+      - { type: log, text: "Ты не бросил раненого союзника" }
+    next: chapter2/cult_sermon
+  - label: "Оставить: он сам выберется"
+    effects:
+      - { type: flag, key: abandoned_ally, value: true }
+      - { type: relation, faction: guard, add: -10 }
+      - { type: relation, faction: guild, add: -10 }
+      - { type: log, text: "Ты оставил раненого союзника" }
+    next: chapter2/cult_sermon
+  - label: "Оставить еду и факел, но уйти"
+    effects:
+      - { type: flag, key: abandoned_ally, value: true }
+      - { type: item, item: bandage, qty: -1 }
+      - { type: log, text: "Ты оставил союзника с припасами" }
+    next: chapter2/cult_sermon

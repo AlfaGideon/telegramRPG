@@ -1,0 +1,16 @@
+id: chapter3/league_moves
+title: Эвакуация Лиги
+art: loc/tavern
+text: |
+  Лига делает то, что умеет лучше всего: считает. Мила ведёт список: «Семьдесят двое — на север, товар — в подвалы, стрелы — на стену».
+  Брам выносит из таверны последние бочки: «Пиво — солдатам. Это мой вклад, и не спорьте».
+  Мила протягивает тебе кошель с жалованьем: «Лига платит тем, кто стоит в первом ряду. Это не подкуп. Это честная цена страха».
+choices:
+  - label: "Принять подготовку города"
+    effects:
+      - { type: flag, key: prepared_city, value: true }
+      - { type: resource, resource: gold, add: 50 }
+      - { type: relation, faction: town, add: 5 }
+      - { type: resource, resource: xp, add: 30 }
+      - { type: log, text: "Город готов: эвакуация Лиги проведена" }
+    next: chapter3/last_night

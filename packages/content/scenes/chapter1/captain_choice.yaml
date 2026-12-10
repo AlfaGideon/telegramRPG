@@ -1,0 +1,27 @@
+id: chapter1/captain_choice
+title: Кому отдать улики
+art: loc/town_square
+text: |
+  Эльдория встречает тебя запахом хлеба и вой стражи на стене. Улики у тебя в руках: книга учёта, серый шарф, показания заложников.
+  Куда идти — решать тебе. От этого будет зависеть, кто в городе считает тебя своим, а кто — чужим.
+  Воррен ждёт у казармы. Рейна — в гильдии. Мила продаёт фрукты и, кажется, тоже ждёт.
+choices:
+  - label: "Отдать всё страже — капитану Воррену"
+    effects:
+      - { type: flag, key: faction_guard, value: true }
+      - { type: relation, faction: guard, add: 15 }
+      - { type: log, text: "Ты выбрал сторону стражи Эльдории" }
+    next: chapter1/end_guard
+  - label: "Отдать гильдии — мастеру Рейне"
+    effects:
+      - { type: flag, key: faction_guild, value: true }
+      - { type: relation, faction: guild, add: 15 }
+      - { type: log, text: "Ты выбрал сторону гильдии «Рассвет»" }
+    next: chapter1/end_guild
+  - label: "Передать Лиге — через Милу"
+    effects:
+      - { type: flag, key: faction_league, value: true }
+      - { type: relation, faction: league, add: 15 }
+      - { type: relation, faction: guard, add: -5 }
+      - { type: log, text: "Ты выбрал сторону Торговой лиги" }
+    next: chapter1/end_league

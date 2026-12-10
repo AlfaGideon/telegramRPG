@@ -1,0 +1,21 @@
+id: chapter3/epilogue
+title: Сезон 1 завершён
+art: loc/rift_clearing
+text: |
+  Эльдория стоит. Разлом — закрыт, разрушен, открыт или под договором — стоит тоже, как памятник сезону, который вы пережили вместе.
+  Ты пришёл в этот мир через дыру в небе. Ты прошёл ворота, гильдию, тоннель, Сердце и Пожирателя. Город знает твоё имя, союзники — твою цену, Голос — твой выбор.
+  Впереди — открытый мир: локации, квесты, подземелья, рынок, гильдии, PvP и следующий сезон. Дверь — там, где ты её оставил.
+choices:
+  - label: "Вернуться к жизни в Эльдории"
+    effects:
+      - { type: flag, key: season_done, value: true }
+      - { type: unlock, target: open_world }
+      - { type: log, text: "Сезон 1 завершён. Открыт мир" }
+    next: prologue/town_square
+  - label: "Отдохнуть в таверне"
+    effects:
+      - { type: flag, key: season_done, value: true }
+      - { type: unlock, target: open_world }
+      - { type: resource, resource: hp, add: 50 }
+      - { type: log, text: "Сезон 1 завершён" }
+    next: prologue/tavern

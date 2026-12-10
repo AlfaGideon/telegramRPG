@@ -1,0 +1,28 @@
+id: chapter1/prisoner
+title: Пленный контрабандист
+art: loc/forest_trail
+text: |
+  Один из серых лежит лицом в траве, второй убежал. Пленный — парень с рваной бровью — кусается словами: «Вы ничего не докажете. У нас дорога есть, а у вас — нет».
+  В его сумке — свиток с расписанием: «Ночь 3-я. Паром. Тоннель под мельницей». Значит, они ждут сегодняшней ночи.
+choices:
+  - label: "Допросить"
+    if:
+      not_flag: interrogation_done
+    effects:
+      - { type: flag, key: interrogation_done, value: true }
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: guard, add: 5 }
+    next: chapter1/prisoner
+  - label: "Отпустить с предупреждением"
+    if:
+      not_flag: freed_prisoner
+    effects:
+      - { type: flag, key: freed_prisoner, value: true }
+      - { type: relation, faction: town, add: 5 }
+      - { type: log, text: "Ты отпустил пленного контрабандиста" }
+    next: chapter1/smuggler_camp
+  - label: "Связать и вести к лагерю"
+    effects:
+      - { type: flag, key: interrogation_done, value: true }
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter1/smuggler_camp

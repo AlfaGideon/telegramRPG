@@ -1,0 +1,29 @@
+id: chapter3/boss_wave2
+title: Вторая волна
+art: boss/rift_devourer
+text: |
+  Пожиратель отступает на два пролёта стены — и меняется: из его груди вырастает второй ряд рук, а раны затягиваются фиолетовой смолой.
+  Он начинает бить по разлому — не по городу, а по самой дыре, как будто зовёт подкрепление. Из трещины льётся пепел, стена гаснет факел за факелом.
+  Кто-то из стражи падает на колено: «Оно не умирает!» — «Оно устаёт! — кричит Рейна. — Всё, что дышит, устаёт!»
+choices:
+  - label: "Прорваться к его груди"
+    check: { stat: str, dc: 15 }
+    effects:
+      - { type: resource, resource: xp, add: 60 }
+      - { type: relation, faction: guild, add: 3 }
+    on_success: chapter3/boss_climax
+    on_fail: chapter3/boss_climax
+  - label: "Использовать трещину — столкнуть его в разлом"
+    check: { stat: agi, dc: 16 }
+    effects:
+      - { type: resource, resource: xp, add: 60 }
+      - { type: relation, faction: guard, add: 3 }
+    on_success: chapter3/boss_climax
+    on_fail: chapter3/boss_climax
+  - label: "Сломать опору под ним — плиту стены"
+    check: { stat: int, dc: 15 }
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: resource, resource: xp, add: 60 }
+    on_success: chapter3/boss_climax
+    on_fail: chapter3/boss_climax

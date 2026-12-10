@@ -1,0 +1,15 @@
+id: chapter1/end_guild
+title: Сторона гильдии
+art: loc/guild_hall
+text: |
+  Рейна разворачивает книгу учёта, листает и останавливается на странице «ветка 3 — под рекой».
+  «Хорошая работа. Теперь мы знаем, куда смотреть. Через неделю у нашей доски появится больше заданий — и все опасные. Это комплимент».
+  Кэйл стучит кружкой: «А я говорил — новичок живучий. Держи, с моего стола: пояс с потайным карманом. Пригодится».
+choices:
+  - label: "Принять награду гильдии"
+    effects:
+      - { type: resource, resource: gold, add: 35 }
+      - { type: relation, faction: guild, add: 10 }
+      - { type: item, item: guild_jerkin, qty: 1 }
+      - { type: resource, resource: xp, add: 30 }
+    next: chapter1/night_warning

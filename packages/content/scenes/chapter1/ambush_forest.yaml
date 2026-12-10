@@ -1,0 +1,25 @@
+id: chapter1/ambush_forest
+title: Засада в ивняке
+art: loc/forest_trail
+text: |
+  Ветка хрустит — и из ив вылетают двое в серых куртках с нашивкой парома. Короткие мечи, рогатки, лица молодые и злые.
+  «Свидетель!» — кричит один. — «Кэйн не оставляет свидетелей!»
+  Они не профессионалы, но их двое, и они знают лес лучше тебя.
+choices:
+  - label: "Приготовиться к бою"
+    check: { stat: str, dc: 12 }
+    effects:
+      - { type: resource, resource: xp, add: 25 }
+      - { type: item, item: grey_scarf, qty: 1 }
+    on_success: chapter1/prisoner
+    on_fail: chapter1/camp_deal
+  - label: "Увернуться и контратаковать"
+    check: { stat: agi, dc: 12 }
+    effects:
+      - { type: resource, resource: xp, add: 25 }
+    on_success: chapter1/prisoner
+    on_fail: chapter1/camp_deal
+  - label: "Крикнуть, что ты из стражи"
+    check: { stat: luk, dc: 14 }
+    on_success: chapter1/prisoner
+    on_fail: chapter1/camp_deal

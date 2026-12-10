@@ -1,0 +1,17 @@
+id: chapter1/garrick_talk
+title: Служба Гаррика
+art: loc/watchtower
+text: |
+  «Слушай, новичок. Купцы кричат: “разбойники”. Стража думает: дезертиры. А я тебе скажу, что вижу: следы слишком ровные. Их волокут, а не тащат. И волокут — гуртом, по очереди, как на пароме».
+  Гаррик понижает голос: «И ещё. Ночью от реки идёт свет. Не костёр — ровный, фиолетовый. Как маленький Разлом. Страже не пишу: засмеют. Ты — пиши, кому надлежит».
+choices:
+  - label: "Поблагодарить и спуститься к реке"
+    effects:
+      - { type: relation, faction: guard, add: 3 }
+      - { type: resource, resource: xp, add: 15 }
+    next: chapter1/river_bend
+  - label: "Уточнить, кто был последним свидетелем"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: flag, key: heard_rumor, value: true }
+    next: chapter1/river_bend

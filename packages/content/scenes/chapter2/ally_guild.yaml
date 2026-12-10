@@ -1,0 +1,18 @@
+id: chapter2/ally_guild
+title: Союзник гильдии
+art: loc/guild_hall
+text: |
+  В «Рассвете» — Рейна уже в доспехе, клинок на боку, свиток в руке. Кэйл за спиной ворчит: «Опять герои...».
+  «Я иду сама, — говорит Рейна. — Впервые за год я иду не отчитывать, а смотреть. Если то, что под рекой, кормит Разлом — гильдия должна увидеть это своими глазами».
+  Она протягивает тебе вторую верёвку: «Держись. Внизу не будет доски объявлений — только решения».
+choices:
+  - label: "Выходить к реке"
+    effects:
+      - { type: relation, faction: guild, add: 5 }
+      - { type: log, text: "Союзник: мастер Рейна" }
+    next: chapter2/river_descent
+  - label: "Спросить, боится ли она"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: guild, add: 3 }
+    next: chapter2/river_descent

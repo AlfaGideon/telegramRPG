@@ -1,0 +1,18 @@
+id: chapter2/rift_storm
+title: Буря над Эльдорией
+art: loc/walls_night
+text: |
+  К ночи Разлом расширяется вдвое. Ветер несёт пепел с реки, факелы на стенах горят косо, стража спит в доспехах.
+  В середине вспышки — силуэт. Не человек и не зверь: что-то, у чего раньше не было формы, примеряет её сейчас.
+  Капитан Воррен кричит: «Все на стены!» Но вы оба знаете: стена не спасёт, если оно решит войти.
+choices:
+  - label: "Встать на стены вместе со стражей"
+    effects:
+      - { type: relation, faction: guard, add: 5 }
+      - { type: stat, stat: vit, add: 1 }
+    next: chapter2/night_envoy
+  - label: "Бежать к гильдии — собирать защиту"
+    effects:
+      - { type: relation, faction: guild, add: 5 }
+      - { type: stat, stat: agi, add: 1 }
+    next: chapter2/night_envoy

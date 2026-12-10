@@ -1,0 +1,24 @@
+id: prologue/training_yard
+title: Тренировочный двор
+art: loc/training_yard
+text: |
+  Двор за гильдией: соломенные манекены, ямы с песком, стойка с деревянными мечами.
+  Старый наставник Кэйл — крючковатый, усы в виде лапши — кидает тебе клинок. «Новичок из шрама неба! Держись двумя руками, не смотри на клинок — смотри, где он будет».
+  За забором петухи, пекарня и дальний фиолетовый отсвет Разлома. День пока добрый.
+choices:
+  - label: "Отработать стойку"
+    if:
+      not_flag: trained_yard
+    effects:
+      - { type: flag, key: trained_yard, value: true }
+      - { type: stat, stat: vit, add: 1 }
+    next: prologue/training_yard
+  - label: "Сразиться с манекеном"
+    if:
+      not_flag: trained_yard
+    effects:
+      - { type: flag, key: trained_yard, value: true }
+      - { type: stat, stat: str, add: 1 }
+    next: prologue/first_battle
+  - label: "Выйти к восточным воротам"
+    next: prologue/first_battle

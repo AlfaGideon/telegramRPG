@@ -1,0 +1,30 @@
+id: chapter1/boss_fight
+title: Кэйн «Паромщик»
+art: char/smuggler_boss
+text: |
+  Зал с фиолетовым столбом света в центре — то самое «сердце» под рекой. Пересекает тебя Кэйн: тёмный плащ, арбалет, шрам через щеку.
+  «Ты упорный, — он снимает арбалет с плеча. — Мне нравятся упорные. Они дольше думают, прежде чем умереть».
+  Столб гудит. Кэйн прыгает вбок, используя столб как укрытие. Бой!
+choices:
+  - label: "Атаковать напрямую"
+    check: { stat: str, dc: 13 }
+    effects:
+      - { type: resource, resource: xp, add: 60 }
+      - { type: item, item: crossbow_part, qty: 1 }
+    on_success: chapter1/boss_choice
+    on_fail: chapter1/dungeon_2
+  - label: "Биться с уклонением и ударами в столб"
+    check: { stat: agi, dc: 14 }
+    effects:
+      - { type: resource, resource: xp, add: 60 }
+    on_success: chapter1/boss_choice
+    on_fail: chapter1/dungeon_2
+  - label: "Использовать книгу учёта как улику — заставить сдаться"
+    if:
+      flag: has_ledger
+    check: { stat: int, dc: 14 }
+    effects:
+      - { type: stat, stat: int, add: 2 }
+      - { type: relation, faction: guard, add: 5 }
+    on_success: chapter1/boss_choice
+    on_fail: chapter1/dungeon_2

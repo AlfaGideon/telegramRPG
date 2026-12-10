@@ -1,0 +1,22 @@
+id: chapter1/smuggler_camp
+title: Лагерь «Чёрного Парома»
+art: loc/smuggler_camp
+text: |
+  За камышовой перемычкой — лагерь: две лодки, навесы, фонари без огня, ящики с нашивкой парома. Человек двадцать в серых куртках. Кто-то варит похлёбку, кто-то точит клинки.
+  В центре — тяжёлая палатка, оттуда доносится ровный, фиолетовый гул. Тот самый свет, о котором говорил Гаррик.
+  Тебя ещё не видят. Решать — быстро.
+choices:
+  - label: "Подойти открыто, под видом купца"
+    check: { stat: luk, dc: 13 }
+    effects:
+      - { type: stat, stat: luk, add: 1 }
+    on_success: chapter1/camp_deal
+    on_fail: chapter1/camp_fight
+  - label: "Красться к складам вдоль берега"
+    check: { stat: agi, dc: 13 }
+    on_success: chapter1/ledger
+    on_fail: chapter1/camp_fight
+  - label: "Атаковать первым"
+    effects:
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter1/camp_fight

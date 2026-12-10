@@ -1,0 +1,23 @@
+id: chapter2/echo_voice
+title: Голос
+art: loc/tunnels
+text: |
+  Факел гаснет сам. В темноте остаётся твой собственный голос — и ещё один, ровный, без возраста и пола:
+  «Ты пришёл. Как и обещал ветке 3».
+  Союзник трогает тебя за плечо: «С кем ты говоришь? Здесь никого нет». Он не слышит. Слышишь только ты.
+  «Я не враг, — говорит голос. — Враги — те, кто вез и молчит. Внизу — то, что они украли у меня. Подойди».
+choices:
+  - label: "Ответить голосу"
+    effects:
+      - { type: flag, key: answered_voice, value: true }
+      - { type: relation, faction: temple, add: -3 }
+      - { type: log, text: "Ты ответил Голосу Разлома" }
+    next: chapter2/voice_reply
+  - label: "Промолчать и идти дальше"
+    effects:
+      - { type: stat, stat: vit, add: 1 }
+    next: chapter2/map_chamber
+  - label: "Спросить союзника, слышит ли он"
+    effects:
+      - { type: relation, faction: guild, add: 2 }
+    next: chapter2/map_chamber

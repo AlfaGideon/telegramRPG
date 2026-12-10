@@ -1,0 +1,23 @@
+id: prologue/night_watch
+title: Ночная вахта со стражей
+art: loc/walls_night
+text: |
+  Ты стоишь плечом к плечу с Торвином. С каждой пульсацией Разлома камень под ногой едва дрожит.
+  «Держись, — шепчет он. — Ты первый новичок за год, который не сбежал с вахты до полночи».
+  К утру пульсация стихает. Стража аплодирует новичку, простоявшему ночь. Воррен кивает: «У него есть имя. Запишите».
+choices:
+  - label: "Держать вахту до утра"
+    effects:
+      - { type: flag, key: helped_watch, value: true }
+      - { type: relation, faction: guard, add: 10 }
+      - { type: stat, stat: vit, add: 1 }
+      - { type: resource, resource: xp, add: 20 }
+      - { type: log, text: "Ты простоял ночную вахту со стражей" }
+    next: prologue/epilogue
+  - label: "Договориться с Торвином о деликатной вахте"
+    effects:
+      - { type: flag, key: helped_watch, value: true }
+      - { type: flag, key: talked_bram, value: true }
+      - { type: relation, faction: guard, add: 5 }
+      - { type: stat, stat: luk, add: 1 }
+    next: prologue/epilogue

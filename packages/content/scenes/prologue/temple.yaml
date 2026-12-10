@@ -1,0 +1,29 @@
+id: prologue/temple
+title: Храм Света
+art: loc/temple
+text: |
+  Храм — белый камень и тишина, от которой звенит в ушах. Свечи дрожат ровно, будто им плевать на Разлом.
+  Жрица Аэль — мягкий голос, ладони с зажившими мозолями. «Раны заживут» — она кладёт ладонь тебе на плечо — «и шрам от Разлома тоже, если дашь ему время. Свет не спрашивает, откуда ты. Он спрашивает, зачем».
+  За алтарём мерцает огонёк, и тебе почему-то впервые за день спокойно.
+choices:
+  - label: "Принять исцеление"
+    if:
+      not_flag: blessed_by_ael
+    effects:
+      - { type: flag, key: blessed_by_ael, value: true }
+      - { type: resource, resource: hp, add: 20 }
+      - { type: relation, faction: temple, add: 5 }
+    next: prologue/temple
+  - label: "Спросить о Разломе"
+    if:
+      not_flag: heard_rumor
+    effects:
+      - { type: flag, key: heard_rumor, value: true }
+      - { type: stat, stat: int, add: 1 }
+    next: prologue/temple
+  - label: "Отправиться к городским стенам"
+    if:
+      flag: won_first_battle
+    next: prologue/walls_night
+  - label: "Вернуться на площадь"
+    next: prologue/town_square

@@ -1,0 +1,18 @@
+id: chapter2/ally_guard
+title: Союзник стражи
+art: loc/village_gate
+text: |
+  У ворот — Торвин в полном доспехе, с факелом и копьём. За ним, мрачно глядя на реку, — ещё двое стражников.
+  «Воррен сказал: “Если зовёт — значит, пора ответить”. — Торвин плюётся. — Я бы ответил по-другому, копьём, но я же дисциплинированный».
+  Он стучит по твоему наплечнику: «Не отставай, пришелец. В этот раз внизу — не гоблины».
+choices:
+  - label: "Выходить к реке"
+    effects:
+      - { type: relation, faction: guard, add: 5 }
+      - { type: log, text: "Союзник: стражник Торвин" }
+    next: chapter2/river_descent
+  - label: "Спросить, во что он верит"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter2/river_descent

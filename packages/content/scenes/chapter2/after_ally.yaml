@@ -1,0 +1,19 @@
+id: chapter2/after_ally
+title: Что между вами осталось
+art: loc/guild_hall
+text: |
+  После доложа — самое тяжёлое: смотреть в глаза тому, кого тащил (или бросил) в темноте.
+  Союзник ждёт у двери гильдии. В его позе написано всё: и благодарность, и обида, и вопрос, на который правильного ответа нет.
+choices:
+  - label: "Поговорить с союзником"
+    if:
+      flag: saved_ally
+    next: chapter2/ally_loyal
+  - label: "Найти союзника и объясниться"
+    if:
+      flag: abandoned_ally
+    next: chapter2/ally_broken
+  - label: "Уйти, пока не поздно"
+    effects:
+      - { type: stat, stat: agi, add: 1 }
+    next: chapter2/rift_storm

@@ -1,0 +1,30 @@
+id: chapter2/voice_deal
+title: Сделка у Сердца
+art: loc/rift_heart
+text: |
+  «Я дам тебе то, чего не даёт ни один мастер, — голос обволакивает, как тёплая вода. — Знание ран. Свет, который лечит и ломает. Понимать тех, кто молчит».
+  «Взамен — одно: когда я позвову — ты ответишь. Не как раб. Как тот, кто уже ответил один раз».
+  Союзник (если рядом) отступает на шаг: «С тобой говорит что-то. Твоё лицо... светится».
+choices:
+  - label: "Принять дар"
+    effects:
+      - { type: flag, key: voice_accepted, value: true }
+      - { type: stat, stat: int, add: 3 }
+      - { type: relation, faction: temple, add: -10 }
+      - { type: log, text: "Ты принял дар Голоса Разлома" }
+    next: chapter2/voice_gift
+  - label: "Отказать"
+    effects:
+      - { type: stat, stat: vit, add: 2 }
+      - { type: relation, faction: temple, add: 5 }
+      - { type: log, text: "Ты отказал Голосу Разлома" }
+    next: chapter2/voice_refuse
+  - label: "Сначала узнать цену полностью"
+    if:
+      not_flag: answered_voice
+    check: { stat: int, dc: 14 }
+    effects:
+      - { type: flag, key: answered_voice, value: true }
+      - { type: stat, stat: int, add: 2 }
+    on_success: chapter2/voice_deal
+    on_fail: chapter2/voice_refuse

@@ -1,0 +1,27 @@
+id: chapter2/cult_sermon
+title: Проповедь у Жертвенника
+art: loc/tunnels
+text: |
+  Зал с низким потолком. Двадцать человек в серых шарфах стоят полукругом вокруг каменного жертвенника, на котором горит чаша с фиолетовым пламенем.
+  Говорит женщина без голосовых связей — её слова слышатся прямо в голове: «Он не бог и не демон. Он — дорога. А те, кто держит мостовые, берут за проезд вашу кровь».
+  Тебя заметят через минуту. Союзник (если с тобой) держит руку на рукояти.
+choices:
+  - label: "Атаковать первым"
+    effects:
+      - { type: flag, key: fought_cult, value: true }
+      - { type: resource, resource: xp, add: 40 }
+      - { type: relation, faction: temple, add: 5 }
+    next: chapter2/heart_chamber
+  - label: "Притвориться своим — серый шарф найден"
+    if:
+      not_flag: cult_infiltrated
+    check: { stat: luk, dc: 14 }
+    effects:
+      - { type: flag, key: cult_infiltrated, value: true }
+      - { type: stat, stat: luk, add: 1 }
+    on_success: chapter2/heart_chamber
+    on_fail: chapter2/heart_chamber
+  - label: "Незаметно обойти полукруг"
+    check: { stat: agi, dc: 13 }
+    on_success: chapter2/heart_chamber
+    on_fail: chapter2/heart_chamber

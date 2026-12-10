@@ -1,0 +1,24 @@
+id: chapter1/trail_choice
+title: Развилка следов
+art: loc/forest_trail
+text: |
+  Тропа раздваивается. Влево — узко, под ивы, к камышам: кто-то ставил здесь fresh вехи, но наспех. Вправо — старая лесная дорога, по ней идут телеги.
+  Дальше в лесу хрустит ветка. Кто-то идёт не так, как идут звери.
+choices:
+  - label: "Идти по береговой тропе"
+    check: { stat: agi, dc: 13 }
+    effects:
+      - { type: flag, key: found_trail, value: true }
+    on_success: chapter1/smuggler_camp
+    on_fail: chapter1/ambush_forest
+  - label: "Идти старой дорогой через лес"
+    check: { stat: str, dc: 12 }
+    effects:
+      - { type: flag, key: found_trail, value: true }
+      - { type: resource, resource: xp, add: 10 }
+    on_success: chapter1/ambush_forest
+    on_fail: chapter1/ambush_forest
+  - label: "Затаиться и слушать"
+    check: { stat: int, dc: 13 }
+    on_success: chapter1/prisoner
+    on_fail: chapter1/ambush_forest

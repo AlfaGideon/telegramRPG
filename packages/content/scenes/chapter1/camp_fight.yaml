@@ -1,0 +1,20 @@
+id: chapter1/camp_fight
+title: Бой в лагере
+art: loc/smuggler_camp
+text: |
+  Крик «Чужой!» — и лагерь вскипает. Серые куртки, рогатки, два меча. Ты бьёшься между навесами, спотыкаешься о ящики, чувствуешь ветер от удара у самого уха.
+  Из палатки выходит он — Кэйн «Паромщик», тёмный плащ, арбалет на груди. «Хватит. Я сам с ним».
+choices:
+  - label: "Принять бой"
+    check: { stat: str, dc: 13 }
+    effects:
+      - { type: resource, resource: xp, add: 40 }
+      - { type: item, item: grey_scarf, qty: 1 }
+    on_success: chapter1/ledger
+    on_fail: chapter1/camp_deal
+  - label: "Отступить к реке и сражаться у воды"
+    check: { stat: agi, dc: 13 }
+    effects:
+      - { type: resource, resource: xp, add: 40 }
+    on_success: chapter1/ledger
+    on_fail: chapter1/camp_deal

@@ -1,0 +1,25 @@
+id: chapter2/ally_summon
+title: Кто идёт с тобой
+art: loc/town_square
+text: |
+  Площадь пуста, лавки прикрыты — все дома. У фонтана ждёт депеша, ровно три строки:
+  «Река зовёт. Тоннель — не ловушка, а дверь. Идём вместе, или не пойдёшь вовсе».
+  Подпись зависит от того, чей ты стороны. Кому ты веришь в этом городе?
+choices:
+  - label: "Идти со стражей"
+    if:
+      flag: faction_guard
+    next: chapter2/ally_guard
+  - label: "Идти с гильдией"
+    if:
+      flag: faction_guild
+    next: chapter2/ally_guild
+  - label: "Идти с Лигой"
+    if:
+      flag: faction_league
+    next: chapter2/ally_league
+  - label: "Идти одному"
+    effects:
+      - { type: stat, stat: vit, add: 1 }
+      - { type: log, text: "Ты спустился к реке в одиночку" }
+    next: chapter2/river_descent

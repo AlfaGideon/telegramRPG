@@ -1,0 +1,21 @@
+id: chapter2/aftermath_report
+title: Доложить или промолчать
+art: loc/town_square
+text: |
+  Город проснулся с пеплом на подоконниках. Твой заказчик (стража, гильдия или Лига) ждёт отчёта у фонтана, и от него зависит, что будет дальше.
+  Правда: под рекой есть Сердце, а Голос Разлома говорит и отвечает. Полправды: обвал, тени, всё под контролем. Молчание: город не узнает — и не успокоится.
+choices:
+  - label: "Рассказать всё"
+    effects:
+      - { type: flag, key: told_city, value: true }
+      - { type: relation, faction: guard, add: 5 }
+      - { type: relation, faction: guild, add: 5 }
+      - { type: log, text: "Ты рассказал городу о Голосе Разлома" }
+    next: chapter2/after_ally
+  - label: "Сохранить тайну"
+    effects:
+      - { type: flag, key: kept_voice_secret, value: true }
+      - { type: stat, stat: int, add: 2 }
+      - { type: relation, faction: league, add: 5 }
+      - { type: log, text: "Ты спрятал правду о Голосе" }
+    next: chapter2/after_ally

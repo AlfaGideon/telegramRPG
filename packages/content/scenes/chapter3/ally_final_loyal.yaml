@@ -1,0 +1,15 @@
+id: chapter3/ally_final_loyal
+title: Союзник до конца
+art: loc/guild_hall
+text: |
+  Союзник сидит на той же скамье, где принял клятву, и протягивает полную кружку: «Я знал, что ты вернёшься. Не потому что ты сильный. А потому что ты не оставляешь».
+  «Город тебе должен. Я — тоже. Так что когда следующий Разлом откроется — кричи. Я буду раньше стражи».
+  За окном небо чистое, и впервые за сезон оно не пугает.
+choices:
+  - label: "Выпить за выживших"
+    effects:
+      - { type: relation, faction: guild, add: 10 }
+      - { type: relation, faction: guard, add: 5 }
+      - { type: resource, resource: gold, add: 50 }
+      - { type: log, text: "Союзник остался с тобой до конца" }
+    next: chapter3/aftermath_temple

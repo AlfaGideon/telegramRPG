@@ -1,0 +1,19 @@
+id: chapter3/ally_final_broken
+title: Долг возвращается
+art: loc/tavern
+text: |
+  Союзник выжил — его вытащили через сутки, и рука больше не поднимается выше плеча. Он сидит в таверне и не оборачивается.
+  «Награду получил? Хорошо. Я тоже получил — привычку ждать темноту. Долг между нами не закрыт. Он просто подождёт — как и я».
+  Он уходит, не выпив. Брам молча забирает кружку: «Это ты вернёшь. Когда станет нормально».
+choices:
+  - label: "Клясться, что вернёшь долг"
+    effects:
+      - { type: relation, faction: guild, add: -5 }
+      - { type: resource, resource: xp, add: 50 }
+      - { type: log, text: "Долг перед брошенным союзником висит над тобой" }
+    next: chapter3/aftermath_temple
+  - label: "Оплатить ему лечение и уйти молча"
+    effects:
+      - { type: resource, resource: gold, add: -50 }
+      - { type: relation, faction: town, add: 5 }
+    next: chapter3/aftermath_temple

@@ -1,0 +1,157 @@
+# Реестр флагов. Флаги используются в сценах только отсюда (snake_case).
+# Статус: актуален для пролога и главы 1.
+
+prologue:
+  searched_wreck:
+    description: "Обследовал обломки у Разлома"
+    set_by: [prologue/rift_wake]
+  met_guard:
+    description: "Поговорил со стражником Торвином"
+    set_by: [prologue/village_gate, prologue/guard_talk]
+  heard_rumor:
+    description: "Слышал слухи о пульсации Разлома"
+    set_by: [prologue/guard_talk, prologue/tavern, prologue/temple]
+  talked_bram:
+    description: "Познакомился с хозяином таверны Брамом"
+    set_by: [prologue/tavern, prologue/night_tavern]
+  bought_supplies:
+    description: "Купил припасы у Милы"
+    set_by: [prologue/town_square]
+  asked_reina:
+    description: "Расспросил Рейну о Разломе"
+    set_by: [prologue/guild_master, prologue/registration]
+  joined_guild:
+    description: "Вступил в гильдию «Рассвет»"
+    set_by: [prologue/registration]
+  trained_yard:
+    description: "Отработал стойку на тренировочном дворе"
+    set_by: [prologue/training_yard]
+  won_first_battle:
+    description: "Победил гоблина-разведчика в бою"
+    set_by: [prologue/first_battle]
+  fled_first_battle:
+    description: "Позвал стражу вместо первого боя"
+    set_by: [prologue/first_battle]
+  blessed_by_ael:
+    description: "Принял исцеление у жрицы Аэль"
+    set_by: [prologue/temple]
+  helped_watch:
+    description: "Простоял ночную вахту со стражей"
+    set_by: [prologue/night_watch]
+  sided_guild:
+    description: "Ночь главы провёл в гильдии"
+    set_by: [prologue/night_guild]
+  sided_tavern:
+    description: "Ночь главы переждал в таверне"
+    set_by: [prologue/night_tavern]
+
+chapter1:
+  met_garrick:
+    description: "Знаком смотрителем Гарриком"
+    set_by: [chapter1/watchtower]
+  found_trail:
+    description: "Нашёл следы контрабандистов"
+    set_by: [chapter1/river_bend, chapter1/trail_choice]
+  freed_prisoner:
+    description: "Отпустил пленного контрабандиста"
+    set_by: [chapter1/prisoner]
+  interrogation_done:
+    description: "Допросил пленного"
+    set_by: [chapter1/prisoner]
+  has_ledger:
+    description: "Книга учёта «Чёрного Парома» у тебя"
+    set_by: [chapter1/ledger]
+  accepted_deal:
+    description: "Принял сделку контрабандистов «Чёрного Парома»"
+    set_by: [chapter1/camp_deal]
+  rescued_hostages:
+    description: "Освободил кучеров из Паромного тоннеля"
+    set_by: [chapter1/dungeon_2]
+  faction_guard:
+    description: "Выбрал сторону стражи Эльдории"
+    set_by: [chapter1/captain_choice]
+  faction_guild:
+    description: "Выбрал сторону гильдии «Рассвет»"
+    set_by: [chapter1/captain_choice]
+  faction_league:
+    description: "Выбрал сторону Торговой лиги"
+    set_by: [chapter1/captain_choice]
+  spared_boss:
+    description: "Пощадил Кэйна «Паромщика»"
+    set_by: [chapter1/boss_choice]
+  killed_boss:
+    description: "Убил Кэйна «Паромщика»"
+    set_by: [chapter1/boss_choice]
+  tunnel_cleared:
+    description: "Очистил Паромный тоннель"
+    set_by: [chapter1/boss_choice]
+  chapter1_done:
+    description: "Глава 1 завершена"
+    set_by: [chapter1/epilogue]
+
+chapter2:
+  answered_voice:
+    description: "Ответил Голосу Разлома"
+    set_by: [chapter2/echo_voice]
+  saved_ally:
+    description: "Потащил раненого союзника дальше"
+    set_by: [chapter2/wounded_ally]
+  abandoned_ally:
+    description: "Оставил раненого союзника — предательство"
+    set_by: [chapter2/wounded_ally]
+  cult_infiltrated:
+    description: "Проник к культистам под видом своих"
+    set_by: [chapter2/cult_sermon]
+  fought_cult:
+    description: "Атаковал культ Голоса"
+    set_by: [chapter2/cult_sermon]
+  voice_accepted:
+    description: "Принял дар Голоса Разлома"
+    set_by: [chapter2/voice_deal]
+  took_shard:
+    description: "Забрал осколок Сердца Разлома"
+    set_by: [chapter2/artifact_choice]
+  broke_heart:
+    description: "Разрушил Сердце Разлома"
+    set_by: [chapter2/artifact_choice]
+  told_city:
+    description: "Рассказал городу о Голосе"
+    set_by: [chapter2/aftermath_report]
+  kept_voice_secret:
+    description: "Спрятал правду о Голосе"
+    set_by: [chapter2/aftermath_report]
+  heard_envoy:
+    description: "Выслушал ночного вестника"
+    set_by: [chapter2/night_envoy]
+  chapter2_done:
+    description: "Глава 2 завершена"
+    set_by: [chapter2/epilogue]
+
+chapter3:
+  helped_refugees:
+    description: "Принял беженцев в храме"
+    set_by: [chapter3/refugees]
+  scouted_rift:
+    description: "Разведал трещину у Разлома"
+    set_by: [chapter3/scout_run]
+  prepared_city:
+    description: "Город готов к штурму Разлома"
+    set_by: [chapter3/fortify, chapter3/guild_ritual, chapter3/league_moves]
+  shard_used:
+    description: "Использовал осколок Сердца против Разлома"
+    set_by: [chapter3/finale_destroy]
+  ending_seal:
+    description: "Концовка: запечатал Разлом"
+    set_by: [chapter3/finale_seal]
+  ending_destroy:
+    description: "Концовка: разрушил Разлом осколком"
+    set_by: [chapter3/finale_destroy]
+  ending_bargain:
+    description: "Концовка: договорился с Голосом"
+    set_by: [chapter3/finale_bargain]
+  ending_open:
+    description: "Концовка: Разлом открыт, сезонный клейфхенгер"
+    set_by: [chapter3/finale_open]
+  season_done:
+    description: "Сезон 1 завершён"
+    set_by: [chapter3/epilogue]

@@ -1,0 +1,21 @@
+id: chapter3/refugees
+title: Беженцы у храма
+art: loc/temple
+text: |
+  У храма — очередь до перекрёстка: дети, старики, повозки с сеном. Аэль раздаёт хлеб и не просит ничего — кроме чтобы не мешали молиться.
+  «Свет не спрашивает, откуда ты, — говорит она, замечая тебя. — Но сегодня он спрашивает: с кем ты».
+  Ты помогаешь тащить мешки, пока плечо не горит. Кто-то из детей зовёт тебя «тёмным ангелом» — из-за плаща.
+choices:
+  - label: "Помогать до самого конца"
+    effects:
+      - { type: flag, key: helped_refugees, value: true }
+      - { type: relation, faction: temple, add: 10 }
+      - { type: relation, faction: town, add: 10 }
+      - { type: stat, stat: vit, add: 1 }
+      - { type: log, text: "Ты помог беженцам в храме" }
+    next: chapter3/scout_run
+  - label: "Помочь и уйти разведывать трещину"
+    effects:
+      - { type: flag, key: helped_refugees, value: true }
+      - { type: relation, faction: temple, add: 5 }
+    next: chapter3/scout_run

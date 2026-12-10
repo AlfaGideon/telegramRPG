@@ -1,0 +1,24 @@
+id: chapter1/watchtower
+title: Холмовая застава
+art: loc/watchtower
+text: |
+  Застава — каменная башня с обшарпанным знаменем стражи. Смотритель Гаррик — усы как у совы, глаза как у человека, который слишком много считал.
+  «Третья колёсина за неделю. Везут — и нет. Мои люди ходили по следу: след уходит к реке и там... исчезает. Как будто их забрала вода. А воды там по колено».
+  Он ставит перед тобой кружку чая, в котором плавает что-то мужественное.
+choices:
+  - label: "Расспросить о исчезновениях"
+    if:
+      not_flag: met_garrick
+    effects:
+      - { type: flag, key: met_garrick, value: true }
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter1/garrick_talk
+  - label: "Осмотреть следы у башни"
+    if:
+      not_flag: found_trail
+    effects:
+      - { type: flag, key: found_trail, value: true }
+    next: chapter1/river_bend
+  - label: "Спуститься к реке"
+    next: chapter1/river_bend

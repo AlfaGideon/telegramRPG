@@ -1,0 +1,23 @@
+id: chapter1/boss_choice
+title: Цена «Парома»
+art: char/smuggler_boss
+text: |
+  Кэйн на одном колене, арбалет сброшен. Он не кричит — говорит ровно:
+  «Разлом — не проклятие. Это единственная дорога, которую не облагают налогом. Лига платит, стража молчит, купцы врут. А я везу тех, кого больше некуда везти».
+  Он смотрит на тебя без страха: «Реши, новичок. Казнь по закону — или путь через реку».
+choices:
+  - label: "Пощадить и арестовать"
+    effects:
+      - { type: flag, key: spared_boss, value: true }
+      - { type: flag, key: tunnel_cleared, value: true }
+      - { type: relation, faction: town, add: 5 }
+      - { type: log, text: "Ты пощадил Кэйна «Паромщика»" }
+    next: chapter1/captain_choice
+  - label: "Казнить по приговору"
+    effects:
+      - { type: flag, key: killed_boss, value: true }
+      - { type: flag, key: tunnel_cleared, value: true }
+      - { type: relation, faction: guard, add: 5 }
+      - { type: relation, faction: town, add: -3 }
+      - { type: log, text: "Ты казнил Кэйна «Паромщика»" }
+    next: chapter1/captain_choice

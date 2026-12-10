@@ -1,0 +1,23 @@
+id: chapter1/river_bend
+title: Излучина реки
+art: loc/river_bend
+text: |
+  Река огибает холм полукругом. Берег глинистый, камыши высокие. Здесь следы кончаются: колёсные борозды упираются в воду и... продолжаются на другой стороне — но брода нет.
+  У самой воды — вмятина от лодки, свежая. И снова эта серая ткань с нашивкой парома.
+  В камышах — птичий клекот и запах рыбы. Кто-то тут был недавно и не старался быть незаметным.
+choices:
+  - label: "Изучить следы"
+    if:
+      not_flag: found_trail
+    effects:
+      - { type: flag, key: found_trail, value: true }
+      - { type: stat, stat: int, add: 1 }
+    next: chapter1/river_bend
+  - label: "Проследить по берегу вверх по реке"
+    check: { stat: luk, dc: 12 }
+    effects:
+      - { type: stat, stat: agi, add: 1 }
+    on_success: chapter1/trail_choice
+    on_fail: chapter1/ambush_forest
+  - label: "Проследить тропой через лес"
+    next: chapter1/trail_choice
