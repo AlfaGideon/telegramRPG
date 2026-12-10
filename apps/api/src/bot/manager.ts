@@ -71,6 +71,7 @@ import {
 } from '@rpg/core';
 import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
 import { getScene, renderScene, type Scene, type SceneChoice } from './scenes';
+import { LOCATION_EVENTS, type LocationEvent } from './location-events';
 
 const SCENE_IMAGE_DIR = path.resolve(
   import.meta.dirname,
@@ -199,7 +200,7 @@ function sceneKeyboard(scene: Scene, playerId: number): InlineKeyboard {
   for (const choice of visibleChoices(playerId, scene)) {
     keyboard.text(choice.label, `scene:${scene.id}:${choice.id}`).row();
   }
-  keyboard.text('🎛 Меню', 'menu:main');
+  keyboard.text('🗺 Локация', 'menu:go').text('🎛 Меню', 'menu:main');
   return keyboard;
 }
 
@@ -679,14 +680,41 @@ async function withCharacter(
   return { playerId: profile.playerId, name: profile.character.name };
 }
 
-function locationKeyboard(locationId: string): InlineKeyboard {
+/** События локации, доступные игроку прямо сейчас (одноразовые уже выполненные — скрыты). */
+function visibleLocationEvents(playerId: number, locationId: string): LocationEvent[] {
+  const events = LOCATION_EVENTS[locationId] ?? [];
+  return events.filter((event) => {
+    if (event.once && getFlag(playerId, `evt_${event.id}`) !== null) return false;
+    return true;
+  });
+}
+
+/** Сколько миллисекунд осталось кулдауна события (0 — можно). */
+function eventCooldownLeft(playerId: number, event: LocationEvent): number {
+  if (!event.cooldownMs) return 0;
+  const started = Number(getFlag(playerId, `evt_cd_${event.id}`) ?? '0');
+  if (!started) return 0;
+  const left = started + event.cooldownMs - Date.now();
+  return left > 0 ? left : 0;
+}
+
+function locationKeyboard(locationId: string, playerId: number): InlineKeyboard {
   const keyboard = new InlineKeyboard();
   const location = listLocations().find((item) => item.id === locationId);
+  for (const event of visibleLocationEvents(playerId, locationId)) {
+    const cooling = eventCooldownLeft(playerId, event) > 0;
+    keyboard
+      .text(`${cooling ? '⏳' : '✨'} ${event.label}`, `evt:${locationId}:${event.id}`)
+      .row();
+  }
   for (const exit of location?.exits ?? []) {
     keyboard.text(`→ ${locationName(exit)}`, `go:${exit}`).row();
   }
   keyboard
+    .text('📖 Сюжет', 'menu:scene')
+    .row()
     .text('👥 Кто здесь', 'menu:who')
+    .row()
     .text('⬅️ Меню', 'menu:main');
   return keyboard;
 }
@@ -727,7 +755,7 @@ async function sendLocation(
   const character = getCharacter(playerId);
   if (!character) return;
   await ctx.reply(`${prefix}${formatLocation(playerId, character.locationId)}`, {
-    reply_markup: locationKeyboard(character.locationId),
+    reply_markup: locationKeyboard(character.locationId, playerId),
   });
 }
 
@@ -751,6 +779,61 @@ async function handleTravelCallback(
     ctx,
     who.playerId,
     result.fast ? '✨ Быстрый путь Premium.\n\n' : '',
+  );
+}
+
+/** ✨ Событие локации: награда + результат. Одноразовые пропадают, кулдауны — по таймеру. */
+async function handleLocationEvent(ctx: Context, data: string): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) {
+    await ctx.answerCallbackQuery({ text: 'Сначала создай персонажа' });
+    return;
+  }
+  const [, locationId, eventId] = data.split(':');
+  const character = getCharacter(who.playerId);
+  if (!character) return;
+  if (!locationId || !eventId || character.locationId !== locationId) {
+    await ctx.answerCallbackQuery({ text: 'Ты уже не здесь', show_alert: true });
+    return;
+  }
+  const event = (LOCATION_EVENTS[locationId] ?? []).find((item) => item.id === eventId);
+  if (!event) {
+    await ctx.answerCallbackQuery({ text: 'Это событие уже прошло' });
+    return;
+  }
+  if (event.once && getFlag(who.playerId, `evt_${event.id}`) !== null) {
+    await ctx.answerCallbackQuery({ text: 'Ты уже это делал(а)' });
+    return;
+  }
+  const cooling = eventCooldownLeft(who.playerId, event);
+  if (cooling > 0) {
+    const minutes = Math.max(1, Math.ceil(cooling / 60_000));
+    await ctx.answerCallbackQuery({ text: `⏳ Ещё ${minutes} мин. перерыв` });
+    return;
+  }
+
+  if (event.once) setFlag(who.playerId, `evt_${event.id}`, 'true');
+  if (event.cooldownMs) setFlag(who.playerId, `evt_cd_${event.id}`, String(Date.now()));
+  if (event.gold) grantGold(who.playerId, event.gold);
+  if (event.xp) grantXp(who.playerId, Math.round(event.xp * getGameSettings().xpRate));
+  if (event.heal) healPlayer(who.playerId);
+  if (event.item) grantItem(who.playerId, event.item.id, event.item.qty);
+  logActivity(who.playerId, 'event', `${character.name}: ${event.label}`, {
+    location: locationId,
+    event: eventId,
+  });
+
+  const rewards: string[] = [];
+  if (event.gold) rewards.push(`${event.gold > 0 ? '+' : ''}${event.gold} зол.`);
+  if (event.xp) rewards.push(`+${event.xp} опыта`);
+  if (event.heal) rewards.push('восстановление сил');
+  if (event.item) rewards.push(`${event.item.id.split('/').pop()} ×${event.item.qty}`);
+  const rewardLine = rewards.length > 0 ? `\n\n🎁 ${rewards.join(', ')}` : '';
+  await ctx.answerCallbackQuery({ text: 'Готово ✨' });
+  await sendLocation(
+    ctx,
+    who.playerId,
+    `✨ ${event.label}\n${event.text}${rewardLine}\n\n`,
   );
 }
 
@@ -1866,6 +1949,10 @@ export async function startBot(token?: string): Promise<void> {
     }
     if (data.startsWith('go:')) {
       await handleTravelCallback(ctx, data.slice(3));
+      return;
+    }
+    if (data.startsWith('evt:')) {
+      await handleLocationEvent(ctx, data);
       return;
     }
     if (data.startsWith('buy:')) {
