@@ -41,7 +41,7 @@ pnpm serve       # запуск в фоне (интерфейс соберётс
 /start   /scene   /profile
 /go      /who     /chat <текст>   /g <текст>
 /market  /sell <#предмета> <кол-во> <цена>   /buy <id>   /mylots   /unlist <id>
-/guild   /duel    /world          /top       /help
+/guild   /duel    /rest   /use <#предмета>   /world   /top   /help
 ```
 
 `/go` показывает карту и кнопки переходов; `/duel` — противников в текущей PvP-локации.

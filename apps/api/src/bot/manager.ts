@@ -46,11 +46,13 @@ import {
   logActivity,
   promoteGuildMember,
   raceById,
+  restPlayer,
   sendChatMessage,
   setFlag,
   teleportPlayer,
   touchTelegramPlayer,
   travelTo,
+  useInventoryItem,
   withdrawGuildGold,
 } from '@rpg/core';
 import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
@@ -1105,6 +1107,40 @@ async function handleDuel(ctx: Context): Promise<void> {
   await handleDuelTarget(ctx, who.playerId, target.playerId);
 }
 
+async function handleRest(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const result = restPlayer(who.playerId);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  const character = getCharacter(who.playerId)!;
+  await ctx.reply(
+    `🛏 Ты отдохнул(а) и восстановил(а) ${result.restored} HP.\nТеперь: ${character.hp}/${character.maxHp}.`,
+  );
+}
+
+async function handleUse(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const inventoryId = Number(commandArg(ctx));
+  if (!Number.isFinite(inventoryId) || inventoryId <= 0) {
+    await ctx.reply(
+      'Формат: /use <номер предмета из профиля>\nПосмотреть сумку: /profile',
+    );
+    return;
+  }
+  const result = useInventoryItem(who.playerId, inventoryId);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  await ctx.reply(
+    `🧪 ${result.itemName}: восстановлено ${result.healed} HP.\nТеперь: ${result.hp}.`,
+  );
+}
+
 async function handleWorld(ctx: Context): Promise<void> {
   const boss = getWorldBoss();
   const settings = getGameSettings();
@@ -1220,6 +1256,8 @@ export async function startBot(token?: string): Promise<void> {
   });
   instance.command('guild', handleGuild);
   instance.command('duel', handleDuel);
+  instance.command('rest', handleRest);
+  instance.command('use', handleUse);
   instance.command('world', handleWorld);
   instance.command('top', handleTop);
   instance.command('help', async (ctx) => {
@@ -1238,6 +1276,8 @@ export async function startBot(token?: string): Promise<void> {
         '/mylots — свои лоты',
         '/guild — гильдия (create/join/leave/top/deposit)',
         '/duel — арена и вызовы рядом',
+        '/rest — отдохнуть в безопасном месте',
+        '/use <#предмета> — выпить зелье или использовать предмет',
         '/world — карта, босс, гильдии и рынок',
         '/top — сильнейшие игроки',
         '/help — эта справка',
@@ -1348,6 +1388,8 @@ export async function startBot(token?: string): Promise<void> {
             { command: 'market', description: 'Рынок' },
             { command: 'guild', description: 'Гильдии' },
             { command: 'duel', description: 'Арена и PvP' },
+            { command: 'rest', description: 'Отдых и лечение' },
+            { command: 'use', description: 'Использовать предмет' },
             { command: 'world', description: 'Состояние мира' },
             { command: 'top', description: 'Сильнейшие игроки' },
             { command: 'help', description: 'Справка' },

@@ -1624,3 +1624,105 @@ export function characterName(playerId: number): string {
   const character: GameCharacter | null = getCharacter(playerId);
   return character?.name ?? `Игрок ${playerId}`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Отдых и расходники                                                  */
+/* ------------------------------------------------------------------ */
+
+const CONSUMABLE_HEAL: Record<string, number> = {
+  'potion/heal_small': 40,
+};
+
+export function restPlayer(
+  playerId: number,
+): { ok: true; restored: number } | { ok: false; error: string; remainingMs?: number } {
+  const character = getCharacter(playerId);
+  if (!character) return { ok: false, error: 'Сначала создай персонажа' };
+  const location = getCharacterLocation(playerId);
+  if (!location?.safe) {
+    return {
+      ok: false,
+      error: 'Отдохнуть можно только в безопасном месте: площадь, храм, кузница или деревня.',
+    };
+  }
+  if (character.hp >= character.maxHp) {
+    return { ok: false, error: 'Ты и так в полном здравии.' };
+  }
+  const remaining = cooldownRemainingMs(playerId, 'rest');
+  if (remaining > 0) {
+    return {
+      ok: false,
+      error: `Нужно ещё ${Math.ceil(remaining / 1000)} с покоя.`,
+      remainingMs: remaining,
+    };
+  }
+
+  const restored = character.maxHp - character.hp;
+  getDb()
+    .prepare('UPDATE characters SET hp = max_hp WHERE player_id = ?')
+    .run(playerId);
+  startCooldown(playerId, 'rest', 60);
+  logActivity(
+    playerId,
+    'rest',
+    `${character.name} отдохнул(а) в «${location.name}» и восстановил(а) ${restored} HP`,
+    { locationId: location.id, restored },
+  );
+  return { ok: true, restored };
+}
+
+export function useInventoryItem(
+  playerId: number,
+  inventoryId: number,
+): { ok: true; itemName: string; healed: number; hp: number } | { ok: false; error: string } {
+  const character = getCharacter(playerId);
+  if (!character) return { ok: false, error: 'Сначала создай персонажа' };
+
+  const row = getDb()
+    .prepare(
+      `SELECT i.id, i.item_id, i.qty, it.name
+       FROM inventory i
+       JOIN items it ON it.id = i.item_id
+       WHERE i.id = ? AND i.character_id = ?`,
+    )
+    .get(inventoryId, character.id) as
+    | { id: number; item_id: string; qty: number; name: string }
+    | undefined;
+  if (!row) return { ok: false, error: 'Предмет не найден в сумке.' };
+
+  const healAmount = CONSUMABLE_HEAL[row.item_id];
+  if (!healAmount) {
+    return { ok: false, error: 'Этот предмет нельзя использовать.' };
+  }
+  if (character.hp >= character.maxHp) {
+    return { ok: false, error: 'Здоровье уже полное.' };
+  }
+
+  const hp = Math.min(character.maxHp, character.hp + healAmount);
+  const healed = hp - character.hp;
+  const db = getDb();
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE characters SET hp = ? WHERE player_id = ?').run(hp, playerId);
+    if (row.qty <= 1) {
+      db.prepare('DELETE FROM inventory WHERE id = ?').run(row.id);
+    } else {
+      db.prepare('UPDATE inventory SET qty = qty - 1 WHERE id = ?').run(row.id);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Не удалось использовать предмет',
+    };
+  }
+
+  logActivity(
+    playerId,
+    'item_use',
+    `${character.name} использовал(а) ${row.name} и восстановил(а) ${healed} HP`,
+    { itemId: row.item_id, healed },
+  );
+  return { ok: true, itemName: row.name, healed, hp };
+}
