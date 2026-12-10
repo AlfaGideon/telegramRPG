@@ -7,6 +7,7 @@ const NAV = [
   { to: '/players', label: 'Игроки', icon: '☗' },
   { to: '/feed', label: 'Живая лента', icon: '≋' },
   { to: '/world', label: 'Мир', icon: '✧' },
+  { to: '/social', label: 'Социум', icon: '⚔' },
   { to: '/bot', label: 'Бот', icon: '⚙' },
   { to: '/audit', label: 'Аудит', icon: '▤' },
   { to: '/admins', label: 'Админы', icon: '♜' },
@@ -25,6 +26,9 @@ function pageTitle(pathname: string): { title: string; subtitle: string } {
   }
   if (pathname.startsWith('/world')) {
     return { title: 'Мир', subtitle: 'Боссы, события и рассылки' };
+  }
+  if (pathname.startsWith('/social')) {
+    return { title: 'Социум', subtitle: 'Локации, чат, гильдии, рынок и арена' };
   }
   if (pathname.startsWith('/bot')) {
     return { title: 'Бот', subtitle: 'Токен, запуск и состояние' };

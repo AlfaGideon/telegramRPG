@@ -142,6 +142,128 @@ const migrations: string[] = [
     ('trinket/old_coin', 'Старая монета', 'common', 'На одной стороне — корона, на другой — трещина.'),
     ('material/glow_herb', 'Светящаяся трава', 'common', 'Слабо мерцает в темноте.');
   `,
+  `
+  CREATE TABLE IF NOT EXISTS locations (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    region TEXT NOT NULL DEFAULT 'Эльдория',
+    description TEXT NOT NULL,
+    min_level INTEGER NOT NULL DEFAULT 1,
+    pvp INTEGER NOT NULL DEFAULT 0,
+    safe INTEGER NOT NULL DEFAULT 1,
+    exits_json TEXT NOT NULL DEFAULT '[]',
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL DEFAULT 'local',
+    location_id TEXT,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_chat_created ON chat_messages(created_at);
+  CREATE INDEX IF NOT EXISTS idx_chat_location ON chat_messages(location_id, created_at);
+
+  CREATE TABLE IF NOT EXISTS guilds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    tag TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    leader_player_id INTEGER NOT NULL REFERENCES players(id),
+    description TEXT,
+    bank_gold INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS guild_members (
+    guild_id INTEGER NOT NULL REFERENCES guilds(id) ON DELETE CASCADE,
+    player_id INTEGER NOT NULL UNIQUE REFERENCES players(id) ON DELETE CASCADE,
+    role TEXT NOT NULL DEFAULT 'member',
+    joined_at TEXT NOT NULL,
+    PRIMARY KEY (guild_id, player_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS market_listings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    item_id TEXT NOT NULL REFERENCES items(id),
+    qty INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    buyer_player_id INTEGER,
+    created_at TEXT NOT NULL,
+    sold_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_market_status ON market_listings(status, created_at);
+
+  CREATE TABLE IF NOT EXISTS market_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id TEXT NOT NULL,
+    qty INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    tax INTEGER NOT NULL DEFAULT 0,
+    seller_player_id INTEGER,
+    buyer_player_id INTEGER,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS pvp_ratings (
+    player_id INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL DEFAULT 1000,
+    wins INTEGER NOT NULL DEFAULT 0,
+    losses INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS battles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    attacker_player_id INTEGER NOT NULL,
+    defender_player_id INTEGER NOT NULL,
+    winner_player_id INTEGER NOT NULL,
+    rounds INTEGER NOT NULL,
+    log_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_battles_created ON battles(created_at);
+
+  CREATE TABLE IF NOT EXISTS cooldowns (
+    player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    until_at TEXT NOT NULL,
+    PRIMARY KEY (player_id, key)
+  );
+
+  INSERT OR IGNORE INTO locations
+    (id, name, region, description, min_level, pvp, safe, exits_json, sort) VALUES
+    ('prologue/village', 'Деревня Эльдория', 'Приграничье',
+     'Деревня, которая так и не научилась спать спокойно. Пахнет дымом и мокрой соломой.', 1, 0, 1,
+     '["eldoria/square"]', 10),
+    ('eldoria/square', 'Площадь Эльдории', 'Эльдория',
+     'Сердце города: доска объявлений, фонтан без воды и стража, которая слишком внимательно смотрит.', 1, 0, 1,
+     '["prologue/village","eldoria/temple","eldoria/forge","road/north","capital/gate"]', 20),
+    ('eldoria/temple', 'Заколоченный храм', 'Эльдория',
+     'Ладан, холодный камень и икона с выжженным лицом. Здесь лечат — и здесь помнят.', 1, 0, 1,
+     '["eldoria/square"]', 30),
+    ('eldoria/forge', 'Кузница', 'Эльдория',
+     'Жар, сажа и молот, который не спрашивает, зачем тебе клинок.', 1, 0, 1,
+     '["eldoria/square"]', 40),
+    ('road/north', 'Северный тракт', 'Тракт',
+     'Дорога в столицу. На обочинах — свежие кресты, у крестов — свежие вороны.', 1, 1, 0,
+     '["eldoria/square","forest/whisper","ruins/ash","capital/gate"]', 50),
+    ('forest/whisper', 'Шепчущий лес', 'Приграничье',
+     'Лес, который повторяет твои слова чужим голосом. Здесь легко заблудиться и легко стать добычей.', 2, 1, 0,
+     '["road/north","ruins/ash"]', 60),
+    ('ruins/ash', 'Пепельные руины', 'Пепельные земли',
+     'Остатки крепости, сгоревшей вместе с гарнизоном. Ветер носит пепел, как снег.', 3, 1, 0,
+     '["road/north","forest/whisper"]', 70),
+    ('capital/gate', 'Ворота столицы', 'Столица',
+     'Стены выше облаков, а стража молчит так, будто уже знает твоё имя.', 4, 0, 1,
+     '["road/north","eldoria/square"]', 80),
+    ('arena', 'Арена', 'Эльдория',
+     'Круг песка, трибуны и правила, которые действуют только внутри круга.', 2, 1, 0,
+     '["eldoria/square"]', 90);
+  `,
 ];
 
 export function runMigrations(db: DatabaseSync): void {

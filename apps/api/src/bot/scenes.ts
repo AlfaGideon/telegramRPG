@@ -1,3 +1,8 @@
+export interface SceneCondition {
+  flag: string;
+  value?: string;
+}
+
 export interface SceneChoice {
   id: string;
   label: string;
@@ -8,6 +13,10 @@ export interface SceneChoice {
   heal?: boolean;
   item?: { id: string; qty: number };
   flags?: Record<string, string>;
+  teleport?: string;
+  showIf?: SceneCondition;
+  hideIf?: SceneCondition;
+  once?: string;
 }
 
 export interface Scene {
@@ -148,6 +157,7 @@ export const SCENES: Record<string, Scene> = {
         next: 'gate',
         log: 'подошёл(ла) к воротам Эльдории',
         xp: 10,
+        teleport: 'eldoria/square',
         flags: { chapter: '1', prologue_step: 'gate' },
       },
       {
@@ -157,6 +167,7 @@ export const SCENES: Record<string, Scene> = {
         log: 'заглянул(а) в заколоченный храм',
         xp: 5,
         heal: true,
+        teleport: 'eldoria/temple',
         flags: { visited_temple: 'true' },
       },
       {
@@ -238,23 +249,214 @@ export const SCENES: Record<string, Scene> = {
     text: [
       'Туман расступается. За воротами — тракт, уходящий в сердце королевства.',
       '',
-      'Первая глава только начинается. Дальше будут развилки, бои, союзники и выборы, которые уже нельзя отменить.',
+      'Слева темнеет Шепчущий лес. Прямо, за пепельными холмами, угадываются руины старой крепости. Справа тракт ведёт к столице — туда, где тебя уже ждут.',
       '',
-      'А пока — осмотрись. Мир ждёт.',
+      'Первая глава только начинается. Выбор пути останется с тобой.',
     ].join('\n'),
     choices: [
       {
-        id: 'profile',
-        label: 'Открыть профиль',
-        next: 'chapter1',
-        log: 'открыл(а) профиль на дороге',
+        id: 'fork',
+        label: 'Идти к развилке',
+        next: 'chapter1_fork',
+        log: 'вышел(ла) на развилку северного тракта',
+        xp: 15,
+        teleport: 'road/north',
+        flags: { chapter: '1', prologue_step: 'chapter1_fork' },
       },
       {
-        id: 'return',
+        id: 'forest',
+        label: 'Свернуть к лесу',
+        next: 'chapter1_forest',
+        log: 'свернул(а) к Шепчущему лесу',
+        xp: 10,
+        teleport: 'forest/whisper',
+        flags: { chapter: '1', prologue_step: 'chapter1_forest' },
+      },
+      {
+        id: 'rest',
+        label: 'Перевести дыхание',
+        next: 'chapter1',
+        log: 'перевёл(ла) дыхание на тракте',
+        heal: true,
+        xp: 5,
+      },
+      {
+        id: 'back',
         label: 'Вернуться на площадь',
         next: 'square',
         log: 'вернулся(лась) на площадь',
+        teleport: 'eldoria/square',
         flags: { prologue_step: 'square' },
+      },
+    ],
+  },
+
+  chapter1_fork: {
+    id: 'chapter1_fork',
+    title: 'Глава 1. Развилка',
+    text: [
+      'На развилке стоит покосившийся указатель. Стрелки обгорели, но буквы ещё можно разобрать: «Лес», «Руины», «Столица».',
+      '',
+      'Под указателем сидит ворона. Она смотрит на тебя одним глазом и ждёт, будто от твоего выбора зависит, полетит ли она дальше.',
+    ].join('\n'),
+    choices: [
+      {
+        id: 'forest',
+        label: 'Пойти в Шепчущий лес',
+        next: 'chapter1_forest',
+        log: 'выбрал(а) тропу в Шепчущий лес',
+        xp: 10,
+        teleport: 'forest/whisper',
+        flags: { path_forest: 'true', prologue_step: 'chapter1_forest' },
+      },
+      {
+        id: 'ruins',
+        label: 'Пойти к Пепельным руинам',
+        next: 'chapter1_ruins',
+        log: 'выбрал(а) дорогу к Пепельным руинам',
+        xp: 10,
+        teleport: 'ruins/ash',
+        flags: { path_ruins: 'true', prologue_step: 'chapter1_ruins' },
+      },
+      {
+        id: 'capital',
+        label: 'Идти к столице',
+        next: 'chapter1_capital',
+        log: 'направился(лась) к воротам столицы',
+        xp: 10,
+        teleport: 'capital/gate',
+        flags: { path_capital: 'true', prologue_step: 'chapter1_capital' },
+      },
+      {
+        id: 'back',
+        label: 'Вернуться на тракт',
+        next: 'chapter1',
+        log: 'вернулся(лась) на северный тракт',
+        teleport: 'road/north',
+        flags: { prologue_step: 'chapter1' },
+      },
+    ],
+  },
+
+  chapter1_forest: {
+    id: 'chapter1_forest',
+    title: 'Глава 1. Шепчущий лес',
+    text: [
+      'Лес встречает тебя тишиной, которая слишком быстро повторяет твои шаги.',
+      '',
+      'Под корнями старого дуба лежит раненый волк. Из его бока торчит обломок стрелы, а глаза — слишком человеческие для зверя.',
+      '',
+      'Где-то глубже в чаще кто-то поёт. Голос знакомый, но ты не можешь вспомнить, откуда его знаешь.',
+    ].join('\n'),
+    choices: [
+      {
+        id: 'help',
+        label: 'Вытащить стрелу и перевязать волка',
+        next: 'chapter1_forest',
+        log: 'помог(ла) раненому волку в Шепчущем лесу',
+        xp: 35,
+        gold: 20,
+        item: { id: 'material/glow_herb', qty: 2 },
+        once: 'wolf_friend',
+        heal: true,
+        flags: { wolf_friend: 'true' },
+      },
+      {
+        id: 'listen',
+        label: 'Пойти на голос',
+        next: 'chapter1_forest',
+        log: 'пошёл(ла) на голос в чаще',
+        xp: 20,
+        once: 'heard_forest_song',
+        flags: { heard_forest_song: 'true' },
+      },
+      {
+        id: 'back',
+        label: 'Вернуться к развилке',
+        next: 'chapter1_fork',
+        log: 'вернулся(лась) из леса к развилке',
+        teleport: 'road/north',
+        flags: { prologue_step: 'chapter1_fork' },
+      },
+    ],
+  },
+
+  chapter1_ruins: {
+    id: 'chapter1_ruins',
+    title: 'Глава 1. Пепельные руины',
+    text: [
+      'Крепость сгорела так давно, что пепел успел стать камнем. Ветер носит его, как снег, и не оставляет следов.',
+      '',
+      'В центре зала стоит обгоревший алтарь. На нём лежит клинок, который почему-то не тронул огонь. На стене — надпись, выжженная чужой рукой.',
+    ].join('\n'),
+    choices: [
+      {
+        id: 'blade',
+        label: 'Забрать клинок с алтаря',
+        next: 'chapter1_ruins',
+        log: 'забрал(а) клинок рассвета из Пепельных руин',
+        xp: 45,
+        item: { id: 'weapon/dawn_blade', qty: 1 },
+        once: 'ash_blade',
+        flags: { ash_blade: 'true' },
+      },
+      {
+        id: 'read',
+        label: 'Прочитать надпись',
+        next: 'chapter1_ruins',
+        log: 'прочитал(а) надпись на стене руин',
+        xp: 25,
+        once: 'read_ash_warning',
+        flags: { read_ash_warning: 'true' },
+      },
+      {
+        id: 'back',
+        label: 'Уйти из руин',
+        next: 'chapter1_fork',
+        log: 'покинул(а) Пепельные руины',
+        teleport: 'road/north',
+        flags: { prologue_step: 'chapter1_fork' },
+      },
+    ],
+  },
+
+  chapter1_capital: {
+    id: 'chapter1_capital',
+    title: 'Глава 1. Ворота столицы',
+    text: [
+      'Столица вырастает из тумана внезапно — стена, башни и золотой шпиль, который пронзает низкое небо.',
+      '',
+      'Ворота открыты. Стража не спрашивает имени. Она просто отступает в сторону, будто тебя здесь ждали.',
+      '',
+      'За воротами начинается город, в котором слишком тихо для такого раннего часа.',
+    ].join('\n'),
+    choices: [
+      {
+        id: 'enter',
+        label: 'Войти в столицу',
+        next: 'chapter1_capital',
+        log: 'вошёл(ла) в столицу королевства',
+        xp: 60,
+        gold: 40,
+        once: 'capital_entered',
+        flags: { capital_entered: 'true', chapter1_done: 'true' },
+      },
+      {
+        id: 'wait',
+        label: 'Осмотреть ворота',
+        next: 'chapter1_capital',
+        log: 'осмотрел(а) ворота столицы',
+        xp: 15,
+        once: 'capital_scouted',
+        flags: { capital_scouted: 'true' },
+      },
+      {
+        id: 'back',
+        label: 'Вернуться на тракт',
+        next: 'chapter1_fork',
+        log: 'вернулся(лась) от столицы на тракт',
+        teleport: 'road/north',
+        flags: { prologue_step: 'chapter1_fork' },
       },
     ],
   },

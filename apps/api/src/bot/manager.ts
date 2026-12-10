@@ -3,15 +3,29 @@ import path from 'node:path';
 import {
   CLASSES,
   RACES,
+  buyListing,
+  cancelListing,
   classById,
   createCharacter,
+  createGuild,
+  createListing,
+  depositGuildGold,
+  duelPlayer,
   ensureTelegramPlayer,
   getBotToken,
   getCharacter,
+  getCharacterLocation,
   getFlag,
   getGameSettings,
+  getGuildForPlayer,
+  getGuildMembers,
+  getMarketStats,
   getPlayer,
   getPlayerByTelegramId,
+  getPlayerDetail,
+  getPlayerWorldSummary,
+  getPvpLeaderboard,
+  getPvpRating,
   getTopPlayers,
   getWorldBoss,
   grantGold,
@@ -19,11 +33,25 @@ import {
   grantXp,
   healPlayer,
   isAutostart,
+  isPremium,
+  joinGuild,
+  leaveGuild,
   listBroadcastRecipients,
+  listChatMessages,
+  listGuilds,
+  listLocations,
+  listMarket,
+  listPlayersHere,
+  locationName,
   logActivity,
+  promoteGuildMember,
   raceById,
+  sendChatMessage,
   setFlag,
+  teleportPlayer,
   touchTelegramPlayer,
+  travelTo,
+  withdrawGuildGold,
 } from '@rpg/core';
 import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
 import { getScene, renderScene, type Scene, type SceneChoice } from './scenes';
@@ -123,11 +151,32 @@ function classKeyboard(raceId: string): InlineKeyboard {
   return keyboard;
 }
 
-function sceneKeyboard(scene: Scene): InlineKeyboard {
+function choiceVisible(playerId: number, choice: SceneChoice): boolean {
+  if (choice.once && getFlag(playerId, choice.once) !== null) return false;
+  if (choice.showIf) {
+    const value = getFlag(playerId, choice.showIf.flag);
+    if (choice.showIf.value === undefined ? value === null : value !== choice.showIf.value) {
+      return false;
+    }
+  }
+  if (choice.hideIf) {
+    const value = getFlag(playerId, choice.hideIf.flag);
+    if (choice.hideIf.value === undefined ? value !== null : value === choice.hideIf.value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function visibleChoices(playerId: number, scene: Scene): SceneChoice[] {
+  return scene.choices.filter((choice) => choiceVisible(playerId, choice));
+}
+
+function sceneKeyboard(scene: Scene, playerId: number): InlineKeyboard {
   const keyboard = new InlineKeyboard();
-  scene.choices.forEach((choice) => {
+  for (const choice of visibleChoices(playerId, scene)) {
     keyboard.text(choice.label, `scene:${scene.id}:${choice.id}`).row();
-  });
+  }
   return keyboard;
 }
 
@@ -154,7 +203,7 @@ async function sendScene(
     character.race,
     character.className,
   )}`;
-  const keyboard = sceneKeyboard(scene);
+  const keyboard = sceneKeyboard(scene, playerId);
   const image = sceneImage(scene.id);
 
   if (image) {
@@ -184,20 +233,40 @@ async function sendProfile(ctx: Context, playerId: number): Promise<void> {
   const character = getCharacter(playerId);
   if (!character) return;
   const player = getPlayer(playerId);
-  const flags = getFlag(playerId, 'chapter') === '1' ? 'Глава 1' : 'Пролог';
-  await ctx.reply(
-    [
-      `☗ ${character.name}`,
-      `${character.race} · ${character.className} · ${character.level} ур.`,
-      '',
-      `HP: ${character.hp}/${character.maxHp}`,
-      `XP: ${character.xp}`,
-      `Золото: ${character.gold}`,
-      `Локация: ${character.locationId}`,
-      `Прогресс: ${flags}`,
-      player?.premium ? 'Статус: Premium' : 'Статус: свободный игрок',
-    ].join('\n'),
-  );
+  const detail = getPlayerDetail(playerId);
+  const world = getPlayerWorldSummary(playerId);
+  const chapter =
+    getFlag(playerId, 'chapter') === '1'
+      ? getFlag(playerId, 'capital_entered') === 'true'
+        ? 'Глава 1 · столица'
+        : 'Глава 1'
+      : 'Пролог';
+  const inventory = (detail?.inventory ?? [])
+    .slice(0, 10)
+    .map(
+      (item) =>
+        `#${item.id} ${item.name}${item.qty > 1 ? ` ×${item.qty}` : ''}${
+          item.equipped ? ' (надето)' : ''
+        }`,
+    );
+
+  const lines = [
+    `☗ ${character.name}`,
+    `${character.race} · ${character.className} · ${character.level} ур.`,
+    '',
+    `HP: ${character.hp}/${character.maxHp}`,
+    `XP: ${character.xp}`,
+    `Золото: ${character.gold}`,
+    `Локация: ${world.location?.name ?? character.locationId}`,
+    `Гильдия: ${world.guild ? `[${world.guild.tag}] ${world.guild.name}` : 'нет'}`,
+    `Арена: ${world.rating.rating} (${world.rating.wins}П / ${world.rating.losses}П)`,
+    `Прогресс: ${chapter}`,
+    player?.premium ? 'Статус: Premium' : 'Статус: свободный игрок',
+  ];
+  if (inventory.length > 0) {
+    lines.push('', 'Сумка:', ...inventory);
+  }
+  await ctx.reply(lines.join('\n'));
 }
 
 async function handleStart(ctx: Context): Promise<void> {
@@ -251,21 +320,6 @@ async function handleStart(ctx: Context): Promise<void> {
   );
 }
 
-async function handleWorld(ctx: Context): Promise<void> {
-  const boss = getWorldBoss();
-  const settings = getGameSettings();
-  const lines = [
-    `✧ ${settings.worldName}`,
-    '',
-    boss
-      ? `Мировой босс: ${boss.name}\nHP: ${boss.hp}/${boss.maxHp}`
-      : 'Мировой босс ещё спит. Мастера решают, когда будить.',
-    '',
-    'Скоро здесь появятся локации, чат, гильдии и рынок.',
-  ];
-  await ctx.reply(lines.join('\n'));
-}
-
 async function handleTop(ctx: Context): Promise<void> {
   const top = getTopPlayers(10);
   if (top.length === 0) {
@@ -313,13 +367,19 @@ function applyChoice(playerId: number, choice: SceneChoice): void {
       setFlag(playerId, key, value);
     }
   }
+  if (choice.once) setFlag(playerId, choice.once, 'true');
+  if (choice.teleport) teleportPlayer(playerId, choice.teleport);
   setFlag(playerId, 'prologue_step', choice.next);
   const character = getCharacter(playerId);
   logActivity(
     playerId,
     'choice',
     `${character?.name ?? 'Игрок'} ${choice.log}`,
-    { scene: choice.next, choice: choice.id },
+    {
+      scene: choice.next,
+      choice: choice.id,
+      ...(choice.teleport ? { teleport: choice.teleport } : {}),
+    },
   );
 }
 
@@ -434,8 +494,9 @@ async function handleSceneCallback(
 
   const scene = getScene(sceneId);
   const choice = scene.choices.find((item) => item.id === choiceId);
-  if (!choice) {
-    await ctx.answerCallbackQuery({ text: 'Такого выбора нет' });
+  if (!choice || !choiceVisible(profile.playerId, choice)) {
+    await ctx.answerCallbackQuery({ text: 'Этот выбор уже сделан' });
+    await sendScene(ctx, profile.playerId, current);
     return;
   }
 
@@ -462,6 +523,631 @@ async function handleSceneCallback(
     choice.next,
     `Ты ${choice.log}.\n\n`,
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Мир: локации, чат, рынок, гильдии, PvP                              */
+/* ------------------------------------------------------------------ */
+
+function commandArg(ctx: Context): string {
+  return typeof ctx.match === 'string' ? ctx.match.trim() : '';
+}
+
+async function withCharacter(
+  ctx: Context,
+): Promise<{ playerId: number; name: string } | null> {
+  if (!ctx.from) return null;
+  const profile = ensureTelegramPlayer({
+    id: ctx.from.id,
+    username: ctx.from.username,
+    firstName: ctx.from.first_name,
+    lastName: ctx.from.last_name,
+  });
+  if (profile.banned) {
+    await ctx.reply('⛔ Доступ к миру закрыт.');
+    return null;
+  }
+  if (!profile.character) {
+    await ctx.reply('Сначала создай персонажа: /start');
+    return null;
+  }
+  return { playerId: profile.playerId, name: profile.character.name };
+}
+
+function locationKeyboard(locationId: string): InlineKeyboard {
+  const keyboard = new InlineKeyboard();
+  const location = listLocations().find((item) => item.id === locationId);
+  for (const exit of location?.exits ?? []) {
+    keyboard.text(`→ ${locationName(exit)}`, `go:${exit}`).row();
+  }
+  return keyboard;
+}
+
+function formatLocation(playerId: number, locationId: string): string {
+  const location =
+    listLocations().find((item) => item.id === locationId) ?? null;
+  if (!location) return `Локация: ${locationId}`;
+  const here = listPlayersHere(location.id, playerId);
+  const exits = location.exits.map(
+    (id) => `→ ${locationName(id)}`,
+  );
+  const flags = [
+    location.pvp ? '⚔ PvP' : '🛡 безопасно',
+    `ур. ${location.minLevel}+`,
+  ].join(' · ');
+  return [
+    `✧ ${location.name}`,
+    `${location.region} · ${flags}`,
+    '',
+    location.description,
+    '',
+    `Пути: ${exits.length > 0 ? exits.join(' · ') : 'нет'}`,
+    here.length > 0
+      ? `Здесь: ${here
+          .map((player) => `${player.name} (${player.level})`)
+          .join(', ')}`
+      : 'Здесь пока никого.',
+    'Кто здесь и подробнее: /who',
+  ].join('\n');
+}
+
+async function sendLocation(
+  ctx: Context,
+  playerId: number,
+  prefix = '',
+): Promise<void> {
+  const character = getCharacter(playerId);
+  if (!character) return;
+  await ctx.reply(`${prefix}${formatLocation(playerId, character.locationId)}`, {
+    reply_markup: locationKeyboard(character.locationId),
+  });
+}
+
+async function handleGo(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const target = commandArg(ctx);
+  if (!target) {
+    await sendLocation(ctx, who.playerId);
+    return;
+  }
+
+  const result = travelTo(who.playerId, target);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  await sendLocation(
+    ctx,
+    who.playerId,
+    result.fast ? '✨ Быстрый путь Premium.\n\n' : '',
+  );
+}
+
+async function handleTravelCallback(
+  ctx: Context,
+  targetId: string,
+): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) {
+    await ctx.answerCallbackQuery({ text: 'Сначала создай персонажа' });
+    return;
+  }
+  const result = travelTo(who.playerId, targetId);
+  if (!result.ok) {
+    await ctx.answerCallbackQuery({ text: result.error });
+    return;
+  }
+  await ctx.answerCallbackQuery({ text: `Ты в «${result.location.name}»` });
+  await sendLocation(
+    ctx,
+    who.playerId,
+    result.fast ? '✨ Быстрый путь Premium.\n\n' : '',
+  );
+}
+
+async function handleWho(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const character = getCharacter(who.playerId)!;
+  const location = getCharacterLocation(who.playerId);
+  if (!location) return;
+  const here = listPlayersHere(location.id, who.playerId);
+  if (here.length === 0) {
+    await ctx.reply(`✧ ${location.name}\n\nЗдесь только ты. Пока что.`);
+    return;
+  }
+  const lines = [`✧ ${location.name}`, ''];
+  for (const player of here) {
+    const tag = player.guildTag ? ` [${player.guildTag}]` : '';
+    lines.push(
+      `${player.name}${tag} — ${player.race} ${player.className}, ${player.level} ур., HP ${player.hp}/${player.maxHp}`,
+    );
+  }
+  if (location.pvp) {
+    lines.push('', 'Можно вызвать на бой: /duel');
+  }
+  await ctx.reply(lines.join('\n'));
+}
+
+function chatLines(
+  messages: ReturnType<typeof listChatMessages>,
+  emptyText: string,
+): string[] {
+  if (messages.length === 0) return [emptyText];
+  return messages.map((message) => {
+    const time = message.createdAt.slice(11, 16);
+    const where =
+      message.channel === 'global'
+        ? '🌍'
+        : `✧ ${message.locationName ?? 'локация'}`;
+    return `[${time}] ${where} ${message.playerName}: ${message.text}`;
+  });
+}
+
+async function handleChat(ctx: Context, channel: 'local' | 'global'): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const text = commandArg(ctx);
+  const character = getCharacter(who.playerId)!;
+
+  if (!text) {
+    const messages =
+      channel === 'global'
+        ? listChatMessages({ channel: 'global', limit: 15 })
+        : listChatMessages({
+            channel: 'local',
+            locationId: character.locationId,
+            limit: 15,
+          });
+    await ctx.reply(
+      [
+        channel === 'global'
+          ? '🌍 Мировой чат'
+          : `✧ Чат локации «${locationName(character.locationId)}»`,
+        '',
+        ...chatLines(messages, 'Пока тихо. Напиши первым.'),
+        '',
+        channel === 'global'
+          ? 'Написать: /g <текст>'
+          : 'Написать: /chat <текст>',
+      ].join('\n'),
+    );
+    return;
+  }
+
+  const result = sendChatMessage(who.playerId, channel, text);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+
+  const recipient =
+    channel === 'global'
+      ? '🌍 в мировой чат'
+      : `✧ в чат «${locationName(character.locationId)}»`;
+  await ctx.reply(`✅ Отправлено ${recipient}.\n${result.message.text}`);
+}
+
+function formatMarketListing(
+  listing: ReturnType<typeof listMarket>[number],
+): string {
+  return `#${listing.id} ${listing.itemName} ×${listing.qty} — ${listing.total} з. (${listing.price} за шт.) · ${listing.sellerName}`;
+}
+
+async function handleMarket(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const search = commandArg(ctx);
+  const listings = listMarket({ search: search || undefined, limit: 10 });
+  const settings = getGameSettings();
+  if (listings.length === 0) {
+    await ctx.reply(
+      '🏪 Рынок пуст. Выставь лот: /sell <номер предмета> <кол-во> <цена>',
+    );
+    return;
+  }
+
+  const keyboard = new InlineKeyboard();
+  for (const listing of listings) {
+    keyboard
+      .text(`Купить #${listing.id} за ${listing.total}`, `buy:${listing.id}`)
+      .row();
+  }
+
+  await ctx.reply(
+    [
+      `🏪 Рынок · налог ${settings.marketTaxPercent}%`,
+      search ? `Поиск: «${search}»` : '',
+      '',
+      ...listings.map(formatMarketListing),
+      '',
+      'Купить: /buy <id> · Свои лоты: /mylots',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    { reply_markup: keyboard },
+  );
+}
+
+async function handleSell(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const parts = commandArg(ctx).split(/\s+/);
+  if (parts.length < 3) {
+    await ctx.reply(
+      'Формат: /sell <номер предмета из профиля> <кол-во> <цена за штуку>\nПример: /sell 4 2 25',
+    );
+    return;
+  }
+  const inventoryId = Number(parts[0]);
+  const qty = Number(parts[1]);
+  const price = Number(parts[2]);
+  if (![inventoryId, qty, price].every(Number.isFinite)) {
+    await ctx.reply('Нужны три числа: номер предмета, количество и цена.');
+    return;
+  }
+  const result = createListing(who.playerId, inventoryId, qty, price);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  await ctx.reply(
+    `✅ Лот выставлен.\n${formatMarketListing(result.listing)}\n\nСнять: /unlist ${result.listing.id}`,
+  );
+}
+
+async function handleBuy(ctx: Context, listingId: number): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const result = buyListing(who.playerId, listingId);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  await ctx.reply(
+    `✅ Куплено: ${result.listing.itemName} ×${result.listing.qty} за ${result.listing.total} золота.\nНалог рынка: ${result.tax}.`,
+  );
+}
+
+async function handleMyLots(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const listings = listMarket({ limit: 100 }).filter(
+    (listing) => listing.sellerPlayerId === who.playerId,
+  );
+  if (listings.length === 0) {
+    await ctx.reply('У тебя нет активных лотов. Выставить: /sell');
+    return;
+  }
+  const keyboard = new InlineKeyboard();
+  for (const listing of listings) {
+    keyboard.text(`Снять #${listing.id}`, `unlist:${listing.id}`).row();
+  }
+  await ctx.reply(
+    ['🏪 Твои лоты', '', ...listings.map(formatMarketListing)].join('\n'),
+    { reply_markup: keyboard },
+  );
+}
+
+async function handleUnlist(ctx: Context, listingId: number): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const result = cancelListing(who.playerId, listingId);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  await ctx.reply('✅ Лот снят, предметы вернулись в сумку.');
+}
+
+function guildSummaryText(playerId: number): string {
+  const guild = getGuildForPlayer(playerId);
+  if (!guild) {
+    return [
+      '🛡 Ты без гильдии.',
+      '',
+      'Создать: /guild create Название | ТЕГ',
+      'Вступить: /guild join ТЕГ',
+      'Топ гильдий: /guild top',
+    ].join('\n');
+  }
+  const members = getGuildMembers(guild.id);
+  return [
+    `🛡 [${guild.tag}] ${guild.name}`,
+    `Лидер: ${guild.leaderName}`,
+    `Участники: ${guild.members}/50 · Казна: ${guild.bankGold} з.`,
+    '',
+    ...members.map((member) => {
+      const role =
+        member.role === 'leader'
+          ? '👑'
+          : member.role === 'officer'
+            ? '⭐'
+            : '·';
+      return `${role} ${member.name} — ${member.level} ур.`;
+    }),
+    '',
+    'Пополнить казну: /guild deposit <сумма>',
+  ].join('\n');
+}
+
+async function handleGuild(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const args = commandArg(ctx);
+  if (!args) {
+    await ctx.reply(guildSummaryText(who.playerId));
+    return;
+  }
+
+  const [sub, ...rest] = args.split(/\s+/);
+  const tail = rest.join(' ').trim();
+
+  if (sub === 'top') {
+    const guilds = listGuilds(10);
+    if (guilds.length === 0) {
+      await ctx.reply('Гильдий пока нет. Стань первым: /guild create');
+      return;
+    }
+    await ctx.reply(
+      [
+        '🏆 Гильдии мира',
+        '',
+        ...guilds.map(
+          (guild, index) =>
+            `${index + 1}. [${guild.tag}] ${guild.name} — ${guild.members}/50 · казна ${guild.bankGold}`,
+        ),
+      ].join('\n'),
+    );
+    return;
+  }
+
+  if (sub === 'create') {
+    const [name, tag] = tail.split('|').map((part) => part.trim());
+    if (!name || !tag) {
+      await ctx.reply(
+        'Формат: /guild create Название | ТЕГ\nПример: /guild create Ночные клинки | NIGHT',
+      );
+      return;
+    }
+    const result = createGuild(who.playerId, name, tag);
+    if (!result.ok) {
+      await ctx.reply(`🚫 ${result.error}`);
+      return;
+    }
+    await ctx.reply(
+      `🛡 Гильдия создана: [${result.guild.tag}] ${result.guild.name}\n${guildSummaryText(who.playerId)}`,
+    );
+    return;
+  }
+
+  if (sub === 'join') {
+    if (!tail) {
+      await ctx.reply('Формат: /guild join ТЕГ');
+      return;
+    }
+    const result = joinGuild(who.playerId, tail);
+    if (!result.ok) {
+      await ctx.reply(`🚫 ${result.error}`);
+      return;
+    }
+    await ctx.reply(
+      `🛡 Ты вступил(а) в [${result.guild.tag}] ${result.guild.name}.`,
+    );
+    return;
+  }
+
+  if (sub === 'leave') {
+    const result = leaveGuild(who.playerId);
+    if (!result.ok) {
+      await ctx.reply(`🚫 ${result.error}`);
+      return;
+    }
+    await ctx.reply(
+      result.disbanded ? '🛡 Гильдия распущена.' : '🛡 Ты покинул(а) гильдию.',
+    );
+    return;
+  }
+
+  if (sub === 'deposit' || sub === 'withdraw') {
+    const amount = Number(tail);
+    if (!Number.isFinite(amount)) {
+      await ctx.reply(`Формат: /guild ${sub} <сумма>`);
+      return;
+    }
+    const result =
+      sub === 'deposit'
+        ? depositGuildGold(who.playerId, amount)
+        : withdrawGuildGold(who.playerId, amount);
+    if (!result.ok) {
+      await ctx.reply(`🚫 ${result.error}`);
+      return;
+    }
+    await ctx.reply(`🛡 Казна гильдии: ${result.bankGold} золота.`);
+    return;
+  }
+
+  if (sub === 'promote') {
+    const targetId = Number(tail);
+    if (!Number.isFinite(targetId)) {
+      await ctx.reply('Формат: /guild promote <id игрока>');
+      return;
+    }
+    const result = promoteGuildMember(who.playerId, targetId);
+    if (!result.ok) {
+      await ctx.reply(`🚫 ${result.error}`);
+      return;
+    }
+    await ctx.reply('🛡 Участник повышен до офицера.');
+    return;
+  }
+
+  if (sub === 'members') {
+    await ctx.reply(guildSummaryText(who.playerId));
+    return;
+  }
+
+  await ctx.reply(
+    'Команды гильдии:\n/guild — моя гильдия\n/guild top\n/guild create Название | ТЕГ\n/guild join ТЕГ\n/guild leave\n/guild deposit <сумма>\n/guild withdraw <сумма>\n/guild promote <id>',
+  );
+}
+
+function formatDuelResult(
+  result: Extract<ReturnType<typeof duelPlayer>, { ok: true }>['result'],
+  attackerId: number,
+): string {
+  const winner = getCharacter(result.winnerPlayerId);
+  const loser = getCharacter(result.loserPlayerId);
+  const iWon = result.winnerPlayerId === attackerId;
+  const rating = iWon ? result.ratingWinner : result.ratingLoser;
+  return [
+    iWon ? '🏆 Победа!' : '💀 Поражение',
+    `${winner?.name ?? '—'} победил(а) ${loser?.name ?? '—'} за ${result.rounds} раундов.`,
+    `Рейтинг: ${rating}`,
+    iWon ? '' : `Потеряно золота: ${result.goldLost}. Ты очнулся(ась) в храме.`,
+    '',
+    'Последние удары:',
+    ...result.entries.slice(-6).map((entry) =>
+      entry.dodged
+        ? `  ${entry.actor} промахнулся(ась)`
+        : `  ${entry.actor} → ${entry.damage}${entry.crit ? ' крит!' : ''} (${entry.target}: ${entry.targetHp} HP)`,
+    ),
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+async function handleDuelTarget(
+  ctx: Context,
+  playerId: number,
+  targetId: number,
+): Promise<void> {
+  const result = duelPlayer(playerId, targetId);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  const text = formatDuelResult(result.result, playerId);
+  await ctx.reply(text);
+
+  if (!bot || state !== 'running') return;
+  const defender = getPlayer(targetId);
+  if (!defender) return;
+  const attackerName = getCharacter(playerId)?.name ?? 'Неизвестный';
+  const defenderWon = result.result.winnerPlayerId === targetId;
+  try {
+    await bot.api.sendMessage(
+      defender.telegramId,
+      [
+        `⚔ Тебя вызвал(а) ${attackerName}.`,
+        defenderWon
+          ? '🏆 Ты победил(а) и сохранил(а) золото.'
+          : `💀 Ты проиграл(а) и очнулся(ась) в храме. Потеряно ${result.result.goldLost} золота.`,
+        `/duel ${playerId} — ответный вызов, если он(а) рядом.`,
+      ].join('\n'),
+    );
+  } catch {
+    // Игрок мог заблокировать бота.
+  }
+}
+
+async function handleDuel(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const character = getCharacter(who.playerId)!;
+  const location = getCharacterLocation(who.playerId);
+  if (!location) return;
+  if (!location.pvp) {
+    await ctx.reply(
+      '⚔ Здесь нельзя драться. Ищи арену, северный тракт, лес или руины: /go',
+    );
+    return;
+  }
+  const targets = listPlayersHere(location.id, who.playerId);
+  const arg = commandArg(ctx);
+
+  if (!arg) {
+    if (targets.length === 0) {
+      await ctx.reply('⚔ Здесь не с кем драться. Позови кого-нибудь: /who');
+      return;
+    }
+    const keyboard = new InlineKeyboard();
+    for (const target of targets) {
+      keyboard
+        .text(
+          `${target.name} · ${target.level} ур. · ${target.className}`,
+          `duel:${target.playerId}`,
+        )
+        .row();
+    }
+    await ctx.reply(
+      `⚔ Кто осмелится? Разница уровней — не больше 5.\nТвой уровень: ${character.level}.`,
+      { reply_markup: keyboard },
+    );
+    return;
+  }
+
+  const numeric = Number(arg);
+  const target = Number.isFinite(numeric)
+    ? targets.find((item) => item.playerId === numeric)
+    : targets.find(
+        (item) => item.name.toLowerCase() === arg.toLowerCase(),
+      ) ??
+      targets.find((item) =>
+        item.name.toLowerCase().includes(arg.toLowerCase()),
+      );
+
+  if (!target) {
+    await ctx.reply('⚔ Такого противника здесь нет. Список: /duel');
+    return;
+  }
+  await handleDuelTarget(ctx, who.playerId, target.playerId);
+}
+
+async function handleWorld(ctx: Context): Promise<void> {
+  const boss = getWorldBoss();
+  const settings = getGameSettings();
+  const locations = listLocations();
+  const character = ctx.from
+    ? getPlayerByTelegramId(ctx.from.id)?.character ?? null
+    : null;
+  const currentId = character?.locationId ?? null;
+  const online = locations
+    .map((location) => ({
+      location,
+      count: listPlayersHere(location.id).length,
+    }))
+    .filter((item) => item.count > 0);
+  const guilds = listGuilds(3);
+  const market = getMarketStats();
+
+  const lines = [
+    `✧ ${settings.worldName}`,
+    '',
+    boss
+      ? `Мировой босс: ${boss.name}\nHP: ${boss.hp}/${boss.maxHp}`
+      : 'Мировой босс ещё спит. Мастера решают, когда будить.',
+    '',
+    'Локации:',
+    ...locations.map(
+      (location) =>
+        `${location.id === currentId ? '▸' : '·'} ${location.name}${
+          location.pvp ? ' ⚔' : ''
+        } — ${location.minLevel}+ ур.`,
+    ),
+    '',
+    online.length > 0
+      ? `Сейчас в мире: ${online
+          .map((item) => `${item.location.name} (${item.count})`)
+          .join(', ')}`
+      : 'Сейчас в мире тихо.',
+    `Гильдии: ${guilds.length > 0 ? guilds.map((g) => `[${g.tag}]`).join(' ') : 'пока нет'}`,
+    `Рынок: ${market.active} лотов · оборот ${market.volume} з.`,
+    '',
+    'Путешествие: /go · Кто рядом: /who · Гильдии: /guild · Арена: /duel',
+  ];
+  await ctx.reply(lines.join('\n'));
 }
 
 /* ------------------------------------------------------------------ */
@@ -509,6 +1195,31 @@ export async function startBot(token?: string): Promise<void> {
     }
     await sendProfile(ctx, profile.playerId);
   });
+  instance.command('go', handleGo);
+  instance.command('who', handleWho);
+  instance.command('chat', (ctx) => handleChat(ctx, 'local'));
+  instance.command('g', (ctx) => handleChat(ctx, 'global'));
+  instance.command('market', handleMarket);
+  instance.command('sell', handleSell);
+  instance.command('buy', async (ctx) => {
+    const id = Number(commandArg(ctx));
+    if (!Number.isFinite(id) || id <= 0) {
+      await ctx.reply('Формат: /buy <id лота>. Список: /market');
+      return;
+    }
+    await handleBuy(ctx, id);
+  });
+  instance.command('mylots', handleMyLots);
+  instance.command('unlist', async (ctx) => {
+    const id = Number(commandArg(ctx));
+    if (!Number.isFinite(id) || id <= 0) {
+      await ctx.reply('Формат: /unlist <id лота>. Свои лоты: /mylots');
+      return;
+    }
+    await handleUnlist(ctx, id);
+  });
+  instance.command('guild', handleGuild);
+  instance.command('duel', handleDuel);
   instance.command('world', handleWorld);
   instance.command('top', handleTop);
   instance.command('help', async (ctx) => {
@@ -517,8 +1228,17 @@ export async function startBot(token?: string): Promise<void> {
         '⚔️ Команды:',
         '/start — войти в мир или продолжить путь',
         '/scene — текущая сцена',
-        '/profile — персонаж, HP и золото',
-        '/world — состояние мира',
+        '/profile — персонаж, сумка, гильдия и рейтинг',
+        '/go — карта и переходы (кнопками)',
+        '/who — кто в этой локации',
+        '/chat <текст> — чат локации',
+        '/g <текст> — мировой чат',
+        '/market [поиск] — рынок',
+        '/sell <#предмета> <кол-во> <цена> — выставить лот',
+        '/mylots — свои лоты',
+        '/guild — гильдия (create/join/leave/top/deposit)',
+        '/duel — арена и вызовы рядом',
+        '/world — карта, босс, гильдии и рынок',
         '/top — сильнейшие игроки',
         '/help — эта справка',
         '',
@@ -538,6 +1258,32 @@ export async function startBot(token?: string): Promise<void> {
       if (sceneId && choiceId) {
         await handleSceneCallback(ctx, sceneId, choiceId);
       }
+      return;
+    }
+    if (data.startsWith('go:')) {
+      await handleTravelCallback(ctx, data.slice(3));
+      return;
+    }
+    if (data.startsWith('buy:')) {
+      const id = Number(data.slice(4));
+      if (Number.isFinite(id)) await handleBuy(ctx, id);
+      return;
+    }
+    if (data.startsWith('unlist:')) {
+      const id = Number(data.slice(7));
+      if (Number.isFinite(id)) await handleUnlist(ctx, id);
+      return;
+    }
+    if (data.startsWith('duel:')) {
+      const id = Number(data.slice(5));
+      if (!Number.isFinite(id)) return;
+      const who = await withCharacter(ctx);
+      if (!who) {
+        await ctx.answerCallbackQuery({ text: 'Сначала создай персонажа' });
+        return;
+      }
+      await ctx.answerCallbackQuery({ text: 'Бой начинается' });
+      await handleDuelTarget(ctx, who.playerId, id).catch(() => undefined);
     }
   });
 
@@ -559,7 +1305,13 @@ export async function startBot(token?: string): Promise<void> {
       return;
     }
     await ctx.reply(
-      'Мир слышит тебя, но пока отвечает только сценами.\n\n/scene — продолжить путь.',
+      [
+        'Мир слышит тебя.',
+        '',
+        'Сказать это всем рядом: /chat <текст>',
+        'Сказать всему миру: /g <текст>',
+        'Продолжить сюжет: /scene',
+      ].join('\n'),
     );
   });
 
@@ -589,6 +1341,13 @@ export async function startBot(token?: string): Promise<void> {
             { command: 'start', description: 'Войти в мир' },
             { command: 'scene', description: 'Текущая сцена' },
             { command: 'profile', description: 'Профиль персонажа' },
+            { command: 'go', description: 'Карта и переходы' },
+            { command: 'who', description: 'Кто в локации' },
+            { command: 'chat', description: 'Чат локации' },
+            { command: 'g', description: 'Мировой чат' },
+            { command: 'market', description: 'Рынок' },
+            { command: 'guild', description: 'Гильдии' },
+            { command: 'duel', description: 'Арена и PvP' },
             { command: 'world', description: 'Состояние мира' },
             { command: 'top', description: 'Сильнейшие игроки' },
             { command: 'help', description: 'Справка' },

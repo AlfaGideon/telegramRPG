@@ -9,6 +9,7 @@ import {
   getLocationStats,
   getTopPlayers,
   getWorldBoss,
+  getWorldCounts,
   getWorldSummary,
   listAudit,
   listWorldEvents,
@@ -39,6 +40,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
       boss: getWorldBoss(),
       events: listWorldEvents(30),
       locations: getLocationStats(),
+      counts: getWorldCounts(),
       settings: getGameSettings(),
     };
   });

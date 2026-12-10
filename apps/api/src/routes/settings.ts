@@ -71,6 +71,27 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
         }
         patch.premiumStars = value;
       }
+      if (body.guildCreateGold !== undefined) {
+        const value = Math.trunc(Number(body.guildCreateGold));
+        if (!Number.isFinite(value) || value < 0 || value > 1_000_000) {
+          return reply.code(400).send({ error: 'Некорректная цена гильдии' });
+        }
+        patch.guildCreateGold = value;
+      }
+      if (body.marketTaxPercent !== undefined) {
+        const value = Math.trunc(Number(body.marketTaxPercent));
+        if (!Number.isFinite(value) || value < 0 || value > 50) {
+          return reply.code(400).send({ error: 'Некорректный налог рынка' });
+        }
+        patch.marketTaxPercent = value;
+      }
+      if (body.duelCooldownSeconds !== undefined) {
+        const value = Math.trunc(Number(body.duelCooldownSeconds));
+        if (!Number.isFinite(value) || value < 0 || value > 3600) {
+          return reply.code(400).send({ error: 'Некорректный кулдаун дуэли' });
+        }
+        patch.duelCooldownSeconds = value;
+      }
 
       if (Object.keys(patch).length === 0) {
         return reply.code(400).send({ error: 'Нет полей для обновления' });

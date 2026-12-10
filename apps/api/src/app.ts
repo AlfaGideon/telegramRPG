@@ -11,6 +11,7 @@ import { feedRoutes } from './routes/feed';
 import { overviewRoutes } from './routes/overview';
 import { playerRoutes } from './routes/players';
 import { adminRoutes, settingsRoutes } from './routes/settings';
+import { socialRoutes } from './routes/social';
 
 export async function buildApp() {
   getDb();
@@ -43,6 +44,7 @@ export async function buildApp() {
   await app.register(authRoutes);
   await app.register(overviewRoutes);
   await app.register(playerRoutes);
+  await app.register(socialRoutes);
   await app.register(botRoutes);
   await app.register(feedRoutes);
   await app.register(settingsRoutes);

@@ -266,6 +266,9 @@ export interface GameSettings {
   chatEnabled: boolean;
   premiumEnabled: boolean;
   premiumStars: number;
+  guildCreateGold: number;
+  marketTaxPercent: number;
+  duelCooldownSeconds: number;
 }
 
 const GAME_SETTINGS_KEY = 'game_settings';
@@ -281,6 +284,9 @@ const DEFAULT_SETTINGS: GameSettings = {
   chatEnabled: true,
   premiumEnabled: true,
   premiumStars: 150,
+  guildCreateGold: 500,
+  marketTaxPercent: 5,
+  duelCooldownSeconds: 60,
 };
 
 export function getGameSettings(): GameSettings {

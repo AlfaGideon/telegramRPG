@@ -12,6 +12,7 @@ import { FeedPage } from './pages/FeedPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PlayersPage } from './pages/PlayersPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SocialPage } from './pages/SocialPage';
 import { WorldPage } from './pages/WorldPage';
 import type { AuthState } from './types';
 
@@ -101,6 +102,7 @@ export default function App() {
           <Route path="players/:id" element={<PlayerPage />} />
           <Route path="feed" element={<FeedPage />} />
           <Route path="world" element={<WorldPage />} />
+          <Route path="social" element={<SocialPage />} />
           <Route path="bot" element={<BotPage />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="settings" element={<SettingsPage />} />

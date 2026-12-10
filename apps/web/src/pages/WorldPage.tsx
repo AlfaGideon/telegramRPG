@@ -288,11 +288,11 @@ export function WorldPage() {
               </div>
               <div>
                 <span>Гильдии</span>
-                <strong>скоро</strong>
+                <strong>{world.counts.guilds}</strong>
               </div>
               <div>
                 <span>Рынок</span>
-                <strong>скоро</strong>
+                <strong>{world.counts.marketActive} лотов</strong>
               </div>
             </div>
           </div>

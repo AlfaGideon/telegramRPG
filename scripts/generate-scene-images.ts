@@ -63,6 +63,34 @@ const PALETTES: Record<string, Palette> = {
     hill: [26, 32, 42],
     moon: [248, 228, 176],
   },
+  chapter1_fork: {
+    top: [22, 18, 34],
+    bottom: [86, 62, 52],
+    glow: [232, 168, 96],
+    hill: [28, 24, 34],
+    moon: [240, 198, 140],
+  },
+  chapter1_forest: {
+    top: [8, 22, 20],
+    bottom: [26, 62, 44],
+    glow: [110, 200, 148],
+    hill: [10, 28, 24],
+    moon: [180, 236, 198],
+  },
+  chapter1_ruins: {
+    top: [16, 16, 18],
+    bottom: [70, 58, 50],
+    glow: [190, 132, 84],
+    hill: [22, 20, 22],
+    moon: [210, 190, 160],
+  },
+  chapter1_capital: {
+    top: [16, 22, 40],
+    bottom: [120, 96, 56],
+    glow: [250, 214, 132],
+    hill: [24, 28, 40],
+    moon: [255, 236, 184],
+  },
 };
 
 function crc32(buffer: Buffer): number {

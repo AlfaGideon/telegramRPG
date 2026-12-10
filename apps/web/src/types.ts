@@ -160,6 +160,9 @@ export interface GameSettings {
   chatEnabled: boolean;
   premiumEnabled: boolean;
   premiumStars: number;
+  guildCreateGold: number;
+  marketTaxPercent: number;
+  duelCooldownSeconds: number;
 }
 
 export interface WorldSummary {
@@ -167,7 +170,98 @@ export interface WorldSummary {
   boss: WorldBoss | null;
   events: WorldEvent[];
   locations: LocationStat[];
+  counts: {
+    guilds: number;
+    marketActive: number;
+    marketVolume: number;
+    battles: number;
+  };
   settings: GameSettings;
+}
+
+export interface SocialLocation {
+  id: string;
+  name: string;
+  region: string;
+  description: string;
+  minLevel: number;
+  pvp: boolean;
+  safe: boolean;
+  exits: string[];
+  online: number;
+}
+
+export interface SocialChat {
+  id: number;
+  playerId: number;
+  playerName: string;
+  channel: 'local' | 'global';
+  locationId: string | null;
+  locationName: string | null;
+  text: string;
+  createdAt: string;
+}
+
+export interface SocialGuild {
+  id: number;
+  name: string;
+  tag: string;
+  leaderPlayerId: number;
+  leaderName: string;
+  description: string | null;
+  bankGold: number;
+  members: number;
+  createdAt: string;
+}
+
+export interface SocialGuildMember {
+  playerId: number;
+  name: string;
+  level: number;
+  role: 'leader' | 'officer' | 'member';
+  joinedAt: string;
+}
+
+export interface SocialMarket {
+  id: number;
+  sellerPlayerId: number;
+  sellerName: string;
+  itemId: string;
+  itemName: string;
+  rarity: string;
+  qty: number;
+  price: number;
+  total: number;
+  createdAt: string;
+}
+
+export interface SocialPvp {
+  playerId: number;
+  name: string;
+  level: number;
+  rating: number;
+  wins: number;
+  losses: number;
+  guildTag: string | null;
+}
+
+export interface SocialBattle {
+  id: number;
+  attackerName: string;
+  defenderName: string;
+  winnerName: string;
+  rounds: number;
+  createdAt: string;
+}
+
+export interface SocialOverview {
+  locations: SocialLocation[];
+  chat: SocialChat[];
+  guilds: SocialGuild[];
+  market: SocialMarket[];
+  pvp: SocialPvp[];
+  battles: SocialBattle[];
+  marketStats: { active: number; volume: number };
 }
 
 export interface AdminRow {

@@ -7,3 +7,4 @@ export * from './game';
 export * from './players';
 export * from './settings';
 export * from './util';
+export * from './world';

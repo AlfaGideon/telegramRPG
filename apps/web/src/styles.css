@@ -1538,6 +1538,11 @@ code,
   justify-content: space-between;
 }
 
+.guild-row > div {
+  min-width: 0;
+  flex: 1;
+}
+
 .event-list li {
   align-items: flex-start;
 }

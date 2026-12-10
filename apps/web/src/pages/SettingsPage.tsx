@@ -137,6 +137,50 @@ export function SettingsPage() {
               }
             />
           </label>
+          <label className="field">
+            <span>Создание гильдии, золото</span>
+            <input
+              type="number"
+              min={0}
+              value={settings.guildCreateGold}
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  guildCreateGold: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label className="field">
+            <span>Налог рынка, %</span>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              value={settings.marketTaxPercent}
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  marketTaxPercent: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label className="field">
+            <span>Кулдаун дуэли, сек</span>
+            <input
+              type="number"
+              min={0}
+              max={3600}
+              value={settings.duelCooldownSeconds}
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  duelCooldownSeconds: Number(event.target.value),
+                })
+              }
+            />
+          </label>
         </div>
 
         <label className="field">
