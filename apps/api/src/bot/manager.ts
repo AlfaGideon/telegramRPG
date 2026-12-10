@@ -74,11 +74,17 @@ const SCENE_IMAGE_DIR = path.resolve(
   import.meta.dirname,
   '../../../../assets/scenes',
 );
+const SCENE_PLACEHOLDER_DIR = path.join(SCENE_IMAGE_DIR, 'placeholder');
 
 function sceneImage(sceneId: string): string | null {
   const safe = sceneId.replace(/[^a-z0-9_-]/gi, '');
-  const file = path.join(SCENE_IMAGE_DIR, `${safe}.png`);
-  return existsSync(file) ? file : null;
+  for (const dir of [SCENE_IMAGE_DIR, SCENE_PLACEHOLDER_DIR]) {
+    for (const ext of ['jpg', 'png']) {
+      const file = path.join(dir, `${safe}.${ext}`);
+      if (existsSync(file)) return file;
+    }
+  }
+  return null;
 }
 
 export type BotState = 'stopped' | 'starting' | 'running' | 'error';
