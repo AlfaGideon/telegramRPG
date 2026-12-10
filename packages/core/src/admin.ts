@@ -266,6 +266,9 @@ export interface GameSettings {
   chatEnabled: boolean;
   premiumEnabled: boolean;
   premiumStars: number;
+  premiumDays: number;
+  premiumDailyGold: number;
+  donationUrl: string;
   guildCreateGold: number;
   marketTaxPercent: number;
   duelCooldownSeconds: number;
@@ -284,6 +287,9 @@ const DEFAULT_SETTINGS: GameSettings = {
   chatEnabled: true,
   premiumEnabled: true,
   premiumStars: 150,
+  premiumDays: 30,
+  premiumDailyGold: 25,
+  donationUrl: '',
   guildCreateGold: 500,
   marketTaxPercent: 5,
   duelCooldownSeconds: 60,

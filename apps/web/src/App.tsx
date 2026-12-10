@@ -11,6 +11,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { FeedPage } from './pages/FeedPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PlayersPage } from './pages/PlayersPage';
+import { MonetizationPage } from './pages/MonetizationPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SocialPage } from './pages/SocialPage';
 import { WorldPage } from './pages/WorldPage';
@@ -103,6 +104,7 @@ export default function App() {
           <Route path="feed" element={<FeedPage />} />
           <Route path="world" element={<WorldPage />} />
           <Route path="social" element={<SocialPage />} />
+          <Route path="money" element={<MonetizationPage />} />
           <Route path="bot" element={<BotPage />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="settings" element={<SettingsPage />} />

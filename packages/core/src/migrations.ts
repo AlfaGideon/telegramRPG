@@ -264,6 +264,72 @@ const migrations: string[] = [
      'Круг песка, трибуны и правила, которые действуют только внутри круга.', 2, 1, 0,
      '["eldoria/square"]', 90);
   `,
+  `
+  CREATE TABLE IF NOT EXISTS cosmetics (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    price_stars INTEGER NOT NULL DEFAULT 0,
+    premium_only INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1,
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER REFERENCES players(id) ON DELETE SET NULL,
+    provider TEXT NOT NULL DEFAULT 'stars',
+    kind TEXT NOT NULL,
+    item_id TEXT,
+    stars INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'paid',
+    telegram_payment_charge_id TEXT,
+    provider_payment_charge_id TEXT,
+    payload TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    refunded_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_payments_created ON payments(created_at);
+  CREATE INDEX IF NOT EXISTS idx_payments_player ON payments(player_id);
+
+  CREATE TABLE IF NOT EXISTS entitlements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    item_id TEXT,
+    source TEXT NOT NULL DEFAULT 'stars',
+    payment_id INTEGER REFERENCES payments(id) ON DELETE SET NULL,
+    equipped INTEGER NOT NULL DEFAULT 0,
+    granted_at TEXT NOT NULL,
+    expires_at TEXT,
+    revoked_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_entitlements_player ON entitlements(player_id, kind);
+  CREATE INDEX IF NOT EXISTS idx_entitlements_payment ON entitlements(payment_id);
+
+  INSERT OR IGNORE INTO cosmetics
+    (id, name, kind, description, price_stars, premium_only, active, sort) VALUES
+    ('frame/gold', 'Золотая рамка', 'frame',
+     'Тонкая золотая рамка вокруг имени. Заметна даже в сумраке подземелий.', 75, 0, 1, 10),
+    ('frame/ember', 'Рамка «Пепел»', 'frame',
+     'Рамка из остывшего пепла, которая иногда тлеет по краям.', 60, 0, 1, 20),
+    ('title/ash_wanderer', 'Титул «Пепельный странник»', 'title',
+     'Титул для тех, кто прошёл руины и вернулся.', 40, 0, 1, 30),
+    ('title/wolf_friend', 'Титул «Друг леса»', 'title',
+     'Лес помнит доброту. Титул для тех, кто помог волку.', 50, 0, 1, 40),
+    ('color/crimson', 'Цвет ника: багровый', 'color',
+     'Багровый цвет имени в профиле и списках.', 30, 0, 1, 50),
+    ('color/azure', 'Цвет ника: лазурный', 'color',
+     'Лазурный цвет имени в профиле и списках.', 30, 0, 1, 60),
+    ('aura/moon', 'Аура луны', 'aura',
+     'Холодное сияние вокруг персонажа. Без боевых свойств.', 90, 0, 1, 70),
+    ('pet/fox', 'Питомец: лисёнок', 'pet',
+     'Лисёнок-компаньон. Крадёт взгляды, но не золото.', 120, 0, 1, 80),
+    ('pet/raven', 'Питомец: ворон', 'pet',
+     'Ворон, который знает больше, чем говорит. Эксклюзив Premium.', 100, 1, 1, 90);
+  `,
 ];
 
 export function runMigrations(db: DatabaseSync): void {

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { authRoutes } from './routes/auth';
 import { botRoutes } from './routes/bot';
 import { feedRoutes } from './routes/feed';
+import { monetizationRoutes } from './routes/monetization';
 import { overviewRoutes } from './routes/overview';
 import { playerRoutes } from './routes/players';
 import { adminRoutes, settingsRoutes } from './routes/settings';
@@ -45,6 +46,7 @@ export async function buildApp() {
   await app.register(overviewRoutes);
   await app.register(playerRoutes);
   await app.register(socialRoutes);
+  await app.register(monetizationRoutes);
   await app.register(botRoutes);
   await app.register(feedRoutes);
   await app.register(settingsRoutes);

@@ -8,6 +8,7 @@ const NAV = [
   { to: '/feed', label: 'Живая лента', icon: '≋' },
   { to: '/world', label: 'Мир', icon: '✧' },
   { to: '/social', label: 'Социум', icon: '⚔' },
+  { to: '/money', label: 'Монетизация', icon: '⭐' },
   { to: '/bot', label: 'Бот', icon: '⚙' },
   { to: '/audit', label: 'Аудит', icon: '▤' },
   { to: '/admins', label: 'Админы', icon: '♜' },
@@ -29,6 +30,9 @@ function pageTitle(pathname: string): { title: string; subtitle: string } {
   }
   if (pathname.startsWith('/social')) {
     return { title: 'Социум', subtitle: 'Локации, чат, гильдии, рынок и арена' };
+  }
+  if (pathname.startsWith('/money')) {
+    return { title: 'Монетизация', subtitle: 'Stars, Premium, косметика и возвраты' };
   }
   if (pathname.startsWith('/bot')) {
     return { title: 'Бот', subtitle: 'Токен, запуск и состояние' };

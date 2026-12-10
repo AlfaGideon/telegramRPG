@@ -4,6 +4,7 @@ export * from './auth';
 export * from './crypto';
 export * from './db';
 export * from './game';
+export * from './monetization';
 export * from './players';
 export * from './settings';
 export * from './util';

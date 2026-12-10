@@ -71,6 +71,29 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
         }
         patch.premiumStars = value;
       }
+      if (body.premiumDays !== undefined) {
+        const value = Math.trunc(Number(body.premiumDays));
+        if (!Number.isFinite(value) || value < 1 || value > 3650) {
+          return reply.code(400).send({ error: 'Некорректный срок Premium' });
+        }
+        patch.premiumDays = value;
+      }
+      if (body.premiumDailyGold !== undefined) {
+        const value = Math.trunc(Number(body.premiumDailyGold));
+        if (!Number.isFinite(value) || value < 0 || value > 1_000_000) {
+          return reply.code(400).send({ error: 'Некорректный ежедневный бонус' });
+        }
+        patch.premiumDailyGold = value;
+      }
+      if (typeof body.donationUrl === 'string') {
+        const value = body.donationUrl.trim();
+        if (value && !/^https?:\/\//i.test(value)) {
+          return reply
+            .code(400)
+            .send({ error: 'Ссылка на донаты должна начинаться с http(s)://' });
+        }
+        patch.donationUrl = value.slice(0, 300);
+      }
       if (body.guildCreateGold !== undefined) {
         const value = Math.trunc(Number(body.guildCreateGold));
         if (!Number.isFinite(value) || value < 0 || value > 1_000_000) {

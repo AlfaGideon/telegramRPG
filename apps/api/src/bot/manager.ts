@@ -3,8 +3,10 @@ import path from 'node:path';
 import {
   CLASSES,
   RACES,
+  COSMETIC_KINDS,
   buyListing,
   cancelListing,
+  claimDailyBonus,
   classById,
   createCharacter,
   createGuild,
@@ -12,6 +14,11 @@ import {
   depositGuildGold,
   duelPlayer,
   ensureTelegramPlayer,
+  equipCosmetic,
+  getActiveEntitlements,
+  getCosmetic,
+  getEquippedCosmetics,
+  getPremiumInfo,
   getBotToken,
   getCharacter,
   getCharacterLocation,
@@ -38,13 +45,17 @@ import {
   leaveGuild,
   listBroadcastRecipients,
   listChatMessages,
+  listCosmetics,
   listGuilds,
   listLocations,
   listMarket,
   listPlayersHere,
   locationName,
   logActivity,
+  ownsCosmetic,
   promoteGuildMember,
+  purchaseCosmeticWithStars,
+  purchasePremiumWithStars,
   raceById,
   restPlayer,
   sendChatMessage,
@@ -52,6 +63,7 @@ import {
   teleportPlayer,
   touchTelegramPlayer,
   travelTo,
+  unequipCosmetic,
   useInventoryItem,
   withdrawGuildGold,
 } from '@rpg/core';
@@ -234,7 +246,6 @@ async function sendScene(
 async function sendProfile(ctx: Context, playerId: number): Promise<void> {
   const character = getCharacter(playerId);
   if (!character) return;
-  const player = getPlayer(playerId);
   const detail = getPlayerDetail(playerId);
   const world = getPlayerWorldSummary(playerId);
   const chapter =
@@ -251,9 +262,11 @@ async function sendProfile(ctx: Context, playerId: number): Promise<void> {
           item.equipped ? ' (надето)' : ''
         }`,
     );
+  const equipped = getEquippedCosmetics(playerId);
+  const premium = getPremiumInfo(playerId);
 
   const lines = [
-    `☗ ${character.name}`,
+    `☗ ${character.name}${equipped.title ? ` · «${equipped.title.name}»` : ''}`,
     `${character.race} · ${character.className} · ${character.level} ур.`,
     '',
     `HP: ${character.hp}/${character.maxHp}`,
@@ -263,8 +276,17 @@ async function sendProfile(ctx: Context, playerId: number): Promise<void> {
     `Гильдия: ${world.guild ? `[${world.guild.tag}] ${world.guild.name}` : 'нет'}`,
     `Арена: ${world.rating.rating} (${world.rating.wins}П / ${world.rating.losses}П)`,
     `Прогресс: ${chapter}`,
-    player?.premium ? 'Статус: Premium' : 'Статус: свободный игрок',
+    premium.active
+      ? `Статус: Premium${premium.daysLeft > 0 ? ` (${premium.daysLeft} дн.)` : ''}`
+      : 'Статус: свободный игрок',
   ];
+  const looks = [
+    equipped.frame ? `Рамка: ${equipped.frame.name}` : '',
+    equipped.color ? `Цвет: ${equipped.color.name}` : '',
+    equipped.aura ? `Аура: ${equipped.aura.name}` : '',
+    equipped.pet ? `Питомец: ${equipped.pet.name}` : '',
+  ].filter(Boolean);
+  if (looks.length > 0) lines.push('', 'Облик:', ...looks);
   if (inventory.length > 0) {
     lines.push('', 'Сумка:', ...inventory);
   }
@@ -1187,6 +1209,255 @@ async function handleWorld(ctx: Context): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ */
+/* Монетизация: Premium, косметика, оплата Stars                       */
+/* ------------------------------------------------------------------ */
+
+const PREMIUM_PERKS = [
+  'ежедневный бонус золотом (/daily);',
+  'быстрый переход между локациями (/go);',
+  'эксклюзивная косметика в магазине;',
+  'цветной статус и рамка в профиле.',
+].join('\n');
+
+function premiumKeyboard(): InlineKeyboard {
+  return new InlineKeyboard().text('⭐ Купить Premium', 'premium:buy');
+}
+
+async function sendPremiumInvoice(ctx: Context): Promise<void> {
+  const settings = getGameSettings();
+  if (!settings.premiumEnabled) {
+    await ctx.reply('Premium временно недоступен. Мастера уже чинят лавку.');
+    return;
+  }
+  if (settings.premiumStars < 1) {
+    await ctx.reply('Цена Premium ещё не назначена. Загляни позже.');
+    return;
+  }
+  await ctx.replyWithInvoice(
+    `Premium на ${settings.premiumDays} дней`,
+    ['Что даёт Premium:', PREMIUM_PERKS, '', 'Без боевых статов — только удобства и косметика.'].join(
+      '\n',
+    ),
+    `premium:${settings.premiumDays}`,
+    'XTR',
+    [{ label: `Premium ${settings.premiumDays} дн.`, amount: settings.premiumStars }],
+  );
+}
+
+async function sendCosmeticInvoice(
+  ctx: Context,
+  cosmeticId: string,
+): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const cosmetic = getCosmetic(cosmeticId);
+  if (!cosmetic || !cosmetic.active) {
+    await ctx.reply('Эта косметика больше не продаётся.');
+    return;
+  }
+  if (ownsCosmetic(who.playerId, cosmetic.id)) {
+    await ctx.reply('У тебя уже есть эта косметика. Надеть: /equip ' + cosmetic.id);
+    return;
+  }
+  if (cosmetic.premiumOnly && !getPremiumInfo(who.playerId).active) {
+    await ctx.reply(
+      `«${cosmetic.name}» доступна только с Premium. Открыть Premium: /premium`,
+    );
+    return;
+  }
+  if (cosmetic.priceStars < 1) {
+    await ctx.reply('У этой косметики ещё нет цены.');
+    return;
+  }
+  await ctx.replyWithInvoice(
+    cosmetic.name,
+    `${cosmetic.description}\n\nПокупка навсегда. Без боевых свойств.`,
+    `cosmetic:${cosmetic.id}`,
+    'XTR',
+    [{ label: cosmetic.name, amount: cosmetic.priceStars }],
+  );
+}
+
+async function handlePremium(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const info = getPremiumInfo(who.playerId);
+  const settings = getGameSettings();
+  const lines = [
+    info.active
+      ? `👑 Premium активен${info.until ? ` до ${info.until.slice(0, 10)}` : ''}${info.daysLeft > 0 ? ` (${info.daysLeft} дн.)` : ''}`
+      : '👑 Premium не активирован.',
+    '',
+    'Premium даёт:',
+    PREMIUM_PERKS,
+    '',
+    'Никаких боевых статов — только удобства и косметика.',
+  ];
+  if (settings.premiumEnabled && settings.premiumStars > 0) {
+    lines.push(
+      '',
+      `Продлить на ${settings.premiumDays} дн. — ${settings.premiumStars} ⭐`,
+    );
+  }
+  await ctx.reply(lines.join('\n'), {
+    reply_markup:
+      settings.premiumEnabled && settings.premiumStars > 0
+        ? premiumKeyboard()
+        : undefined,
+  });
+}
+
+async function handleDonate(ctx: Context): Promise<void> {
+  const settings = getGameSettings();
+  if (!settings.donationUrl) {
+    await ctx.reply(
+      '💛 Донаты пока не подключены. Мастера мира уже выбирают, куда пристроить сундук.',
+    );
+    return;
+  }
+  await ctx.reply(
+    [
+      '💛 Поддержать мир',
+      '',
+      'Донат добровольный и не даёт боевых преимуществ. Спасибо, что помогаешь миру жить.',
+      settings.donationUrl,
+    ].join('\n'),
+  );
+}
+
+async function handleDaily(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const result = claimDailyBonus(who.playerId);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  const character = getCharacter(who.playerId);
+  await ctx.reply(
+    `🎁 Ежедневный Premium-бонус: +${result.gold} золота.\nЗолото: ${character?.gold ?? 0}.`,
+  );
+}
+
+async function handleShop(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const cosmetics = listCosmetics();
+  if (cosmetics.length === 0) {
+    await ctx.reply('Лавка пока пуста.');
+    return;
+  }
+  const equipped = getEquippedCosmetics(who.playerId);
+  const keyboard = new InlineKeyboard();
+  const lines = ['🎨 Лавка косметики', ''];
+  for (const cosmetic of cosmetics) {
+    const owned = ownsCosmetic(who.playerId, cosmetic.id);
+    const isEquipped = equipped[cosmetic.kind]?.id === cosmetic.id;
+    const status = isEquipped
+      ? 'надето'
+      : owned
+        ? 'куплено'
+        : cosmetic.premiumOnly
+          ? `Premium · ${cosmetic.priceStars}⭐`
+          : `${cosmetic.priceStars}⭐`;
+    lines.push(`• ${cosmetic.name} — ${status}`);
+    if (owned) {
+      keyboard
+        .text(
+          `${isEquipped ? '✓ ' : ''}${cosmetic.name}`,
+          `equip:${cosmetic.id}`,
+        )
+        .row();
+    } else {
+      keyboard
+        .text(`${cosmetic.name} · ${cosmetic.priceStars}⭐`, `shop:${cosmetic.id}`)
+        .row();
+    }
+  }
+  lines.push(
+    '',
+    'Покупка навсегда. Косметика не влияет на бой.',
+    'Снять: /unequip title|frame|color|aura|pet',
+  );
+  await ctx.reply(lines.join('\n'), { reply_markup: keyboard });
+}
+
+async function handleEquip(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const id = commandArg(ctx);
+  if (!id) {
+    await ctx.reply('Формат: /equip <id косметики>. Список: /shop');
+    return;
+  }
+  const result = equipCosmetic(who.playerId, id);
+  if (!result.ok) {
+    await ctx.reply(`🚫 ${result.error}`);
+    return;
+  }
+  await ctx.reply(`✅ Надето: ${result.cosmetic.name}.`);
+}
+
+async function handleUnequip(ctx: Context): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const kind = commandArg(ctx).toLowerCase();
+  if (!(COSMETIC_KINDS as string[]).includes(kind)) {
+    await ctx.reply(
+      'Формат: /unequip title|frame|color|aura|pet\nСписок косметики: /shop',
+    );
+    return;
+  }
+  const removed = unequipCosmetic(who.playerId, kind as (typeof COSMETIC_KINDS)[number]);
+  await ctx.reply(removed ? '✅ Снято.' : 'На тебе нет косметики этого типа.');
+}
+
+async function handleSuccessfulPayment(ctx: Context): Promise<void> {
+  const payment = ctx.message?.successful_payment;
+  if (!payment) return;
+  const who = await withCharacter(ctx);
+  if (!who) return;
+  const payload = payment.invoice_payload;
+  const chargeId = payment.telegram_payment_charge_id;
+  const stars = payment.total_amount;
+
+  if (payload.startsWith('premium:')) {
+    const result = purchasePremiumWithStars(who.playerId, {
+      chargeId,
+      payload,
+      stars,
+    });
+    await ctx.reply(
+      [
+        '👑 Premium активирован!',
+        `Срок: до ${result.premium.until?.slice(0, 10) ?? '—'} (${result.days} дн.).`,
+        'Ежедневный бонус: /daily · Косметика: /shop',
+      ].join('\n'),
+    );
+    return;
+  }
+
+  if (payload.startsWith('cosmetic:')) {
+    const cosmeticId = payload.slice('cosmetic:'.length);
+    const result = purchaseCosmeticWithStars(who.playerId, cosmeticId, {
+      chargeId,
+      payload,
+      stars,
+    });
+    if (!result.ok) {
+      await ctx.reply(`Оплата прошла, но косметику выдать не удалось: ${result.error}\nНапиши мастерам мира.`);
+      return;
+    }
+    await ctx.reply(
+      `🎨 Куплено: ${result.cosmetic.name}.\nНадеть: /equip ${result.cosmetic.id}`,
+    );
+    return;
+  }
+
+  await ctx.reply('Оплата получена. Спасибо!');
+}
+
+/* ------------------------------------------------------------------ */
 /* Запуск и остановка                                                  */
 /* ------------------------------------------------------------------ */
 
@@ -1258,6 +1529,12 @@ export async function startBot(token?: string): Promise<void> {
   instance.command('duel', handleDuel);
   instance.command('rest', handleRest);
   instance.command('use', handleUse);
+  instance.command('premium', handlePremium);
+  instance.command('donate', handleDonate);
+  instance.command('daily', handleDaily);
+  instance.command('shop', handleShop);
+  instance.command('equip', handleEquip);
+  instance.command('unequip', handleUnequip);
   instance.command('world', handleWorld);
   instance.command('top', handleTop);
   instance.command('help', async (ctx) => {
@@ -1278,6 +1555,11 @@ export async function startBot(token?: string): Promise<void> {
         '/duel — арена и вызовы рядом',
         '/rest — отдохнуть в безопасном месте',
         '/use <#предмета> — выпить зелье или использовать предмет',
+        '/premium — Premium и его преимущества',
+        '/donate — поддержать мир',
+        '/daily — ежедневный Premium-бонус',
+        '/shop — косметика за Telegram Stars',
+        '/equip <id> · /unequip <тип> — надеть или снять косметику',
         '/world — карта, босс, гильдии и рынок',
         '/top — сильнейшие игроки',
         '/help — эта справка',
@@ -1324,7 +1606,38 @@ export async function startBot(token?: string): Promise<void> {
       }
       await ctx.answerCallbackQuery({ text: 'Бой начинается' });
       await handleDuelTarget(ctx, who.playerId, id).catch(() => undefined);
+      return;
     }
+    if (data === 'premium:buy') {
+      await ctx.answerCallbackQuery();
+      await sendPremiumInvoice(ctx);
+      return;
+    }
+    if (data.startsWith('shop:')) {
+      await ctx.answerCallbackQuery();
+      await sendCosmeticInvoice(ctx, data.slice(5));
+      return;
+    }
+    if (data.startsWith('equip:')) {
+      const who = await withCharacter(ctx);
+      if (!who) {
+        await ctx.answerCallbackQuery({ text: 'Сначала создай персонажа' });
+        return;
+      }
+      const result = equipCosmetic(who.playerId, data.slice(6));
+      await ctx.answerCallbackQuery({
+        text: result.ok ? `Надето: ${result.cosmetic.name}` : result.error,
+        show_alert: !result.ok,
+      });
+    }
+  });
+
+  instance.on('pre_checkout_query', async (ctx) => {
+    await ctx.answerPreCheckoutQuery(true);
+  });
+
+  instance.on('message:successful_payment', async (ctx) => {
+    await handleSuccessfulPayment(ctx).catch(() => undefined);
   });
 
   instance.on('message:text', async (ctx) => {
@@ -1390,6 +1703,12 @@ export async function startBot(token?: string): Promise<void> {
             { command: 'duel', description: 'Арена и PvP' },
             { command: 'rest', description: 'Отдых и лечение' },
             { command: 'use', description: 'Использовать предмет' },
+            { command: 'premium', description: 'Premium' },
+            { command: 'donate', description: 'Поддержать мир' },
+            { command: 'daily', description: 'Ежедневный бонус' },
+            { command: 'shop', description: 'Косметика' },
+            { command: 'equip', description: 'Надеть косметику' },
+            { command: 'unequip', description: 'Снять косметику' },
             { command: 'world', description: 'Состояние мира' },
             { command: 'top', description: 'Сильнейшие игроки' },
             { command: 'help', description: 'Справка' },

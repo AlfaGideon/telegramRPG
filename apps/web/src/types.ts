@@ -160,6 +160,9 @@ export interface GameSettings {
   chatEnabled: boolean;
   premiumEnabled: boolean;
   premiumStars: number;
+  premiumDays: number;
+  premiumDailyGold: number;
+  donationUrl: string;
   guildCreateGold: number;
   marketTaxPercent: number;
   duelCooldownSeconds: number;
@@ -262,6 +265,66 @@ export interface SocialOverview {
   pvp: SocialPvp[];
   battles: SocialBattle[];
   marketStats: { active: number; volume: number };
+}
+
+export type CosmeticKind = 'frame' | 'title' | 'color' | 'aura' | 'pet';
+
+export interface Cosmetic {
+  id: string;
+  name: string;
+  kind: CosmeticKind;
+  description: string;
+  priceStars: number;
+  premiumOnly: boolean;
+  active: boolean;
+  sort: number;
+}
+
+export type PaymentProvider = 'stars' | 'manual' | 'donate';
+export type PaymentKind = 'premium' | 'cosmetic' | 'donation';
+export type PaymentStatus = 'paid' | 'refunded' | 'failed';
+
+export interface Payment {
+  id: number;
+  playerId: number | null;
+  playerName: string | null;
+  provider: PaymentProvider;
+  kind: PaymentKind;
+  itemId: string | null;
+  stars: number;
+  status: PaymentStatus;
+  telegramPaymentChargeId: string | null;
+  payload: string | null;
+  note: string | null;
+  createdAt: string;
+  refundedAt: string | null;
+}
+
+export interface Entitlement {
+  id: number;
+  playerId: number;
+  playerName: string | null;
+  kind: 'cosmetic' | 'premium';
+  itemId: string | null;
+  name: string | null;
+  source: 'stars' | 'manual' | 'promo';
+  paymentId: number | null;
+  equipped: boolean;
+  grantedAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface MonetizationSummary {
+  revenueStars: number;
+  revenueStars30d: number;
+  paidCount: number;
+  refundedCount: number;
+  premiumActive: number;
+  cosmeticsSold: number;
+  cosmetics: Cosmetic[];
+  payments: Payment[];
+  entitlements: Entitlement[];
 }
 
 export interface AdminRow {

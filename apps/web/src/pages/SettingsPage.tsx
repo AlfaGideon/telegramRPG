@@ -138,6 +138,49 @@ export function SettingsPage() {
             />
           </label>
           <label className="field">
+            <span>Premium, дней</span>
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              value={settings.premiumDays}
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  premiumDays: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label className="field">
+            <span>Premium-бонус в день, золото</span>
+            <input
+              type="number"
+              min={0}
+              value={settings.premiumDailyGold}
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  premiumDailyGold: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label className="field">
+            <span>Ссылка на донаты</span>
+            <input
+              type="url"
+              placeholder="https://…"
+              value={settings.donationUrl}
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  donationUrl: event.target.value,
+                })
+              }
+            />
+          </label>
+          <label className="field">
             <span>Создание гильдии, золото</span>
             <input
               type="number"
