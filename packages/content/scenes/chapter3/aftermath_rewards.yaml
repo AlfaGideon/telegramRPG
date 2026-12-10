@@ -1,0 +1,24 @@
+id: chapter3/aftermath_rewards
+title: Награды
+art: loc/town_square
+text: |
+  Площадь снова круглая, только фонтан забили опилками от пепла. Твой заказчик ждёт у доски объявлений — и на доске уже твоё имя.
+  «Город помнит, кто стоял первым, — говорит он. — Золото, звание и долг — три награды. Две ты можешь взять сейчас. Третья вернётся, когда понадобится».
+  Остаётся решить, кого найти в этот последний день: того, кого ты вытащил, или того, кого оставил.
+choices:
+  - label: "Поговорить с союзником, которого ты вытащил"
+    if:
+      flag: saved_ally
+    next: chapter3/ally_final_loyal
+  - label: "Найти союзника, которому ты обязан"
+    if:
+      flag: abandoned_ally
+    next: chapter3/ally_final_broken
+  - label: "Пойти в храм отдать честь павшим"
+    next: chapter3/aftermath_temple
+  - label: "Взять награду и уйти домой"
+    effects:
+      - { type: resource, resource: gold, add: 100 }
+      - { type: resource, resource: xp, add: 100 }
+      - { type: log, text: "Ты получил награду города" }
+    next: chapter3/epilogue

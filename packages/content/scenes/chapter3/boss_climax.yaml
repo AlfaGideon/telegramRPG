@@ -1,0 +1,28 @@
+id: chapter3/boss_climax
+title: Последний рывок
+art: boss/rift_devourer
+text: |
+  Пожиратель опирается на стену, дымясь. Его глаза гаснут по одному — и последний, самый большой, смотрит прямо на тебя.
+  Он тянет руку не к городу, а к разлому. Не атаковать — уйти. Если он вернётся в разлом, через неделю выйдет снова, но уже целиком.
+  Вся стена смотрит на тебя. Твой бросок — сейчас.
+choices:
+  - label: "Добить его у самого края"
+    check: { stat: str, dc: 16 }
+    effects:
+      - { type: resource, resource: xp, add: 100 }
+      - { type: item, item: devourer_eye, qty: 1 }
+    on_success: chapter3/boss_fall
+    on_fail: chapter3/boss_fall
+  - label: "Прыгнуть ему на плечо и бить в сердце"
+    check: { stat: agi, dc: 17 }
+    effects:
+      - { type: resource, resource: xp, add: 100 }
+    on_success: chapter3/boss_fall
+    on_fail: chapter3/boss_fall
+  - label: "Направить его удар в разлом"
+    check: { stat: int, dc: 17 }
+    effects:
+      - { type: resource, resource: xp, add: 100 }
+      - { type: relation, faction: temple, add: 3 }
+    on_success: chapter3/boss_fall
+    on_fail: chapter3/boss_fall

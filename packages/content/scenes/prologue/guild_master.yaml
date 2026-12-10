@@ -1,0 +1,21 @@
+id: prologue/guild_master
+title: Мастер Рейна
+art: char/guild_master
+text: |
+  Гильдия «Рассвет» занимает бывший капеллан: витражи, мечи на стенах, запах кожаных ремней и точеного камня.
+  За стойкой — женщина с шрамом через бровь и глаза цвета стали.
+  «Рейна, мастер гильдии. Ты тот самый из Разлома?» — она обходит тебя взглядом, как верстак. — «Слушай внимательно. Мы берём тех, кто остаётся. Из твоего мира приходят и уходят. Я не хочу хоронить тебя через месяц».
+choices:
+  - label: "Проситься в гильдию"
+    next: prologue/registration
+  - label: "Спросить, что гильдия знает о Разломе"
+    if:
+      not_flag: asked_reina
+    effects:
+      - { type: flag, key: asked_reina, value: true }
+      - { type: stat, stat: int, add: 1 }
+    next: prologue/guild_master
+  - label: "Сначала — в храм"
+    next: prologue/temple
+  - label: "Уйти на площадь"
+    next: prologue/town_square

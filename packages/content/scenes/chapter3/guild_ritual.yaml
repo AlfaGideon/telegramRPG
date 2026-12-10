@@ -1,0 +1,16 @@
+id: chapter3/guild_ritual
+title: Обереги «Рассвета»
+art: loc/guild_hall
+text: |
+  В гильдии точат не клинки, а серебро: Кэйл с учениками режут ладанки с рисунком рассвета — по одному на каждый дом.
+  «Магия — не чудо, — ворчит Кэйл, но руки его не врут: ладанки тёплые на ощупь. — Магия — это привычка выживать».
+  Рейна вешает тебе на шею самый тяжёлый: «С этим ты вернёшься. Или хотя бы — тебя найдут».
+choices:
+  - label: "Принять подготовку города"
+    effects:
+      - { type: flag, key: prepared_city, value: true }
+      - { type: stat, stat: int, add: 2 }
+      - { type: item, item: ward_charm, qty: 1 }
+      - { type: resource, resource: xp, add: 30 }
+      - { type: log, text: "Город готов: обереги «Рассвета»" }
+    next: chapter3/last_night

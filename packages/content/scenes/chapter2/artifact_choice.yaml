@@ -1,0 +1,29 @@
+id: chapter2/artifact_choice
+title: Решение о Сердце
+art: loc/rift_heart
+text: |
+  Сердце пульсирует в ритме твоего дыхания — как будто оно уже считает тебя своим.
+  Унести: мир увидит доказательство, но осколок будет звать. Сломать: город перестанет дрожать, но разлом может закрыться — или рвануться. Оставить: всё повторится.
+  Каждый выбор — это глава 3. И ты уже знаешь, что не сможешь просто уйти.
+choices:
+  - label: "Унести осколок Сердца"
+    effects:
+      - { type: flag, key: took_shard, value: true }
+      - { type: item, item: heart_shard, qty: 1 }
+      - { type: relation, faction: temple, add: -5 }
+      - { type: log, text: "Ты унёс осколок Сердца Разлома" }
+    next: chapter2/collapse_escape
+  - label: "Сломать Сердце"
+    check: { stat: int, dc: 15 }
+    effects:
+      - { type: flag, key: broke_heart, value: true }
+      - { type: resource, resource: xp, add: 80 }
+      - { type: relation, faction: guard, add: 10 }
+      - { type: log, text: "Ты разрушил Сердце Разлома" }
+    on_success: chapter2/collapse_escape
+    on_fail: chapter2/collapse_escape
+  - label: "Оставить всё как есть"
+    effects:
+      - { type: stat, stat: vit, add: 2 }
+      - { type: log, text: "Ты оставил Сердце Разлома нетронутым" }
+    next: chapter2/collapse_escape

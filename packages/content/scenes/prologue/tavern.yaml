@@ -1,0 +1,23 @@
+id: prologue/tavern
+title: Таверна «Улыбка гоблина»
+art: loc/tavern
+text: |
+  Вывеска — расхохотавшийся гоблин с кружкой. Внутри — дым, смех, скрип половиц.
+  Хозяин: пузатый Брам, отполированный лоском от собственного пива. «Новенький из Разлома! Садись, первая кружка — за счёт заведения, дальше сам».
+  Брам вытирает стойку: «Слухи? Разлом шевелится третью ночь. Стража не спит, гильдия вербует, а храм говорит — знамение. А я говорю: это дурная погода. Дурная погода ничего не знает».
+choices:
+  - label: "Выслушать слухи"
+    if:
+      not_flag: heard_rumor
+    effects:
+      - { type: flag, key: heard_rumor, value: true }
+      - { type: flag, key: talked_bram, value: true }
+      - { type: resource, resource: gold, add: -2 }
+    next: prologue/tavern
+  - label: "Спросить про гильдию"
+    effects:
+      - { type: flag, key: talked_bram, value: true }
+      - { type: relation, faction: town, add: 3 }
+    next: prologue/guild_master
+  - label: "Вернуться на площадь"
+    next: prologue/town_square

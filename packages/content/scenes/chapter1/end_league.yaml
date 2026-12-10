@@ -1,0 +1,15 @@
+id: chapter1/end_league
+title: Сторона Лиги
+art: loc/tavern
+text: |
+  Мила принимает книгу, не моргнув, и считает золото прямо на прилавке: «Всё имеет цену. И твоё молчание — тоже».
+  «Лига запомнит. Через неделю у тебя будет скидка на всё в этом городе. И — предупреждение: стража будет смотреть на тебя косо. Это нормально. Они всегда так смотрят на тех, кто богаче».
+  Брам в углу поднимает кружку в твою честь и не берёт денег за пиво. Впервые.
+choices:
+  - label: "Принять плату Лиги"
+    effects:
+      - { type: resource, resource: gold, add: 60 }
+      - { type: relation, faction: league, add: 10 }
+      - { type: relation, faction: guard, add: -5 }
+      - { type: flag, key: talked_bram, value: true }
+    next: chapter1/night_warning

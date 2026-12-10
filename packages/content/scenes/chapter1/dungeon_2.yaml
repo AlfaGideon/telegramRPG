@@ -1,0 +1,19 @@
+id: chapter1/dungeon_2
+title: Клетки с заложниками
+art: loc/tunnels
+text: |
+  Зал с низким сводом. Вдоль стены — три клетки, в них связанные кучеры: живые, злые, голодные. Рядом — спящий страж в серой куртке и шарфе с нашивкой парома.
+  «Эй, — шепчет один из кучеров. — Мы слышали: сегодня проводка. Кэйн ведёт кого-то к столбу. Если столб зажжётся — отсюда уже не выйти».
+choices:
+  - label: "Освободить заложников"
+    effects:
+      - { type: flag, key: rescued_hostages, value: true }
+      - { type: relation, faction: town, add: 10 }
+      - { type: relation, faction: guard, add: 5 }
+      - { type: resource, resource: xp, add: 25 }
+      - { type: log, text: "Ты освободил кучеров из Паромного тоннеля" }
+    next: chapter1/boss_fight
+  - label: "Пройти мимо, не шумя"
+    effects:
+      - { type: stat, stat: agi, add: 1 }
+    next: chapter1/boss_fight

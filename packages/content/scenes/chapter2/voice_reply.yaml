@@ -1,0 +1,19 @@
+id: chapter2/voice_reply
+title: Разговор с Голосом
+art: loc/tunnels
+text: |
+  «Благодарю. Долго молчал».
+  Голос становится теплее: «Сердце Разлома украли двести лет назад и спрятали под рекой. Его питаешь ты — все вы. Каждый проезд, каждый налог, каждая ложь. Я хочу вернуть его домой».
+  «Но выбор — твой. Я не беру силой. Я беру тем, кто отвечает».
+  Впереди — зал с каменной картой тоннелей. Союзник ждёт, глядя в темноту, где, по его мнению, никого нет.
+choices:
+  - label: "Запомнить каждое слово"
+    effects:
+      - { type: stat, stat: int, add: 2 }
+      - { type: resource, resource: xp, add: 20 }
+    next: chapter2/map_chamber
+  - label: "Спросить, кто он такой"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: temple, add: -2 }
+    next: chapter2/map_chamber

@@ -1,0 +1,21 @@
+id: chapter2/epilogue
+title: Глава 2 завершена
+art: loc/rift_clearing
+text: |
+  Рассвет, от которого пахнет пеплом и озоном. Разлом дышит часто — как перед большой бурей.
+  Ты знаешь больше, чем должен: о Сердце, о Голосе, о вестнике. Союзник (если жив и рядом) знает половину. Город — четверть.
+  Впереди — глава 3: то, что примеряет себе форму в Разломе, выйдет наружу. И выбор, который ты сделаешь тогда, решит сезон.
+choices:
+  - label: "Готовиться к худшему"
+    effects:
+      - { type: flag, key: chapter2_done, value: true }
+      - { type: unlock, target: chapter3 }
+      - { type: log, text: "Глава 2 завершена. Глава 3 готовится" }
+    next: prologue/town_square
+  - label: "Отдохнуть, пока можно"
+    effects:
+      - { type: flag, key: chapter2_done, value: true }
+      - { type: unlock, target: chapter3 }
+      - { type: resource, resource: hp, add: 20 }
+      - { type: log, text: "Глава 2 завершена" }
+    next: prologue/tavern

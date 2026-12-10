@@ -1,0 +1,23 @@
+id: prologue/village_gate
+title: Ворота Эльдории
+art: loc/village_gate
+text: |
+  Ворота Эльдории — тяжёлый дуб, полосы железа, два факела по краям.
+  Стражник в кольчуге с любопытством разглядывает твою одежду — такого вида здесь не носят.
+  «Эй. Ты откуда взялся?» — Торвин опускает копьё, не нацеливаясь. — «За стеной никого не было. А Разлом сегодня злее обычного».
+choices:
+  - label: "Осмотреть ворота"
+    if:
+      not_flag: met_guard
+    effects:
+      - { type: flag, key: met_guard, value: true }
+      - { type: stat, stat: int, add: 1 }
+    next: prologue/guard_talk
+  - label: "Ответить стражнику"
+    next: prologue/guard_talk
+  - label: "Пройти молча"
+    next: prologue/town_square
+  - label: "Спросить дорогу к гильдии"
+    check: { stat: luk, dc: 12 }
+    on_success: prologue/town_square
+    on_fail: prologue/guard_talk

@@ -1,0 +1,17 @@
+id: chapter2/white_flash
+title: Утро белой вспышки
+art: loc/rift_clearing
+text: |
+  Разлом не спит третью ночь. Белые вспышки сменяют фиолетовое дыхание, пепел ложится на крыши, как ранняя зима.
+  Глашатай у моста: «К реке не выходить! Кто слышал зов — не отвечать!» Мало кто слышал. Ты — слышал.
+  На доске у гильдии — свиток с твоим именем: «Тот, кто был в тоннеле. Срочно».
+choices:
+  - label: "Идти к реке немедленно"
+    next: chapter2/ally_summon
+  - label: "Сначала выспаться и запастись"
+    effects:
+      - { type: item, item: bandage, qty: 2 }
+      - { type: resource, resource: hp, add: 10 }
+    next: chapter2/ally_summon
+  - label: "Пока осмотреться в городе"
+    next: prologue/town_square

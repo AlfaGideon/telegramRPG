@@ -1,0 +1,25 @@
+id: prologue/rift_wake
+title: Пробуждение у Разлома
+art: loc/rift_clearing
+text: |
+  Глаза открываются на запах грозы и жжёной травы.
+  Над обрывом зияет Разлом — рваная рана в небе, переливающаяся фиолетовым. Искры падают вниз, не долетая до земли.
+  Позади — обломки врат, из которых ты пришёл. Память обрывается на чужом голосе: «...пусть будет, как решили».
+  Внизу, у подножия скалы, — стены города и подвижные факелы стражи.
+choices:
+  - label: "Осмотреть обломки"
+    if:
+      not_flag: searched_wreck
+    effects:
+      - { type: flag, key: searched_wreck, value: true }
+      - { type: item, item: bandage, qty: 2 }
+      - { type: resource, resource: gold, add: 15 }
+    next: prologue/rift_wake
+  - label: "Сразу спуститься к городу"
+    next: prologue/village_gate
+  - label: "Спуститься по склону осторожно"
+    check: { stat: agi, dc: 12 }
+    effects:
+      - { type: stat, stat: agi, add: 1 }
+    on_success: prologue/village_gate
+    on_fail: prologue/rift_wake

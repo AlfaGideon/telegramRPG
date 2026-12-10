@@ -1,0 +1,20 @@
+id: chapter1/epilogue
+title: Глава 1 завершена
+art: loc/rift_clearing
+text: |
+  Утро после белой вспышки. Разлом дышит ровно, но теперь ты знаешь: под рекой есть выход, и его зажгли не случайно.
+  Книга учёта, серый шарф, твоё имя на доске — или в архивах стражи. Каждый в городе уже знает, чей ты стороны. Это и хорошо, и опасно.
+  Впереди — Холмы, тоннель и тот знак, который Разлом подал в ответ. Глава 2: «Цена союзников».
+choices:
+  - label: "Открыть карту мира"
+    effects:
+      - { type: flag, key: chapter1_done, value: true }
+      - { type: unlock, target: chapter2 }
+      - { type: log, text: "Глава 1 завершена. Открыт мир, Глава 2 готовится" }
+    next: prologue/town_square
+  - label: "Отдохнуть в таверне"
+    effects:
+      - { type: flag, key: chapter1_done, value: true }
+      - { type: unlock, target: chapter2 }
+      - { type: log, text: "Глава 1 завершена" }
+    next: prologue/tavern

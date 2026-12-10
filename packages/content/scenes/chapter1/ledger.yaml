@@ -1,0 +1,18 @@
+id: chapter1/ledger
+title: Книга учёта
+art: loc/smuggler_camp
+text: |
+  В ящике под картой — книга в кожаном переплёте: «Чёрный Паром. Ведомость». Имена купцов, суммы, даты. И пометки, от которых мороз по коже: «ветка 3 — под рекой. Свет. Ждут».
+  Последняя запись сделана сегодня: «Ночь. Проводка новичка. Разлом отвечает».
+  Новиночка? Это ты? Или тот, кого они проводят?
+choices:
+  - label: "Забрать книгу с собой"
+    effects:
+      - { type: flag, key: has_ledger, value: true }
+      - { type: log, text: "Ты забрал книгу учёта «Чёрного Парома»" }
+    next: chapter1/tunnel_hook
+  - label: "Запомнить страницы и оставить книгу"
+    effects:
+      - { type: stat, stat: int, add: 2 }
+      - { type: resource, resource: xp, add: 15 }
+    next: chapter1/tunnel_hook

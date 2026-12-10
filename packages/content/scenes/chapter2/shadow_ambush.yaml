@@ -1,0 +1,21 @@
+id: chapter2/shadow_ambush
+title: Тени Голоса
+art: loc/tunnels
+text: |
+  За щелью — зал, и в нём двигаются люди без лиц: серые шарфы, кинжалы, глаза, которые не отражают факел.
+  Это не культисты и не солдаты. Это те, кто давно отвечал Голосу и получил за это... незаметность.
+  Первый удар приходит из темноты — сзади и одновременно справа, как будто теней больше, чем людей.
+choices:
+  - label: "Отбиться в упор"
+    check: { stat: str, dc: 13 }
+    effects:
+      - { type: resource, resource: xp, add: 35 }
+      - { type: item, item: grey_scarf, qty: 1 }
+    on_success: chapter2/cult_sermon
+    on_fail: chapter2/wounded_ally
+  - label: "Увернуться и контратаковать"
+    check: { stat: agi, dc: 13 }
+    effects:
+      - { type: resource, resource: xp, add: 35 }
+    on_success: chapter2/cult_sermon
+    on_fail: chapter2/wounded_ally

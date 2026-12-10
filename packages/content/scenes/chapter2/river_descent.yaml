@@ -1,0 +1,19 @@
+id: chapter2/river_descent
+title: Спуск к реке ночью
+art: loc/river_bend
+text: |
+  Ночь. Река шумит громче, чем днём — вода несёт чужой свет: рябь фиолетовая, будто кто-то под рекой зажёг лампу.
+  Вход в тоннель открыт (если ты чистил его) или зияет свежей трещиной у самой воды. Запах озона и рыбы.
+  Союзник (если он есть) молча снимает факел с посоха. Ты первый спускаешься по вехам.
+choices:
+  - label: "Спуститься в тоннель"
+    effects:
+      - { type: log, text: "Спуск в Паромный тоннель: ночь 2-я" }
+    next: chapter2/tunnel_deep
+  - label: "Осмотреться у воды"
+    check: { stat: int, dc: 12 }
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: item, item: glow_moss, qty: 1 }
+    on_success: chapter2/tunnel_deep
+    on_fail: chapter2/tunnel_deep

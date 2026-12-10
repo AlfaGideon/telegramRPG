@@ -1,0 +1,18 @@
+id: chapter2/trap_room
+title: Комната с плитой
+art: loc/tunnels
+text: |
+  Пол здесь подозренно ровный. Плита в центре — чуть светлее остальных. За спиной союзник кричит: «Не трогай — смотри на...»
+  Шипы вылетают из стены ровно там, где стояла бы твоя рука, если бы ты проверил плиту ладонью. Камень гудит, начинается обвал мелкой штукатурки.
+  Впереди — тонкая щель в стене. Успеть?
+choices:
+  - label: "Перепрыгнуть плиту в прыжке"
+    check: { stat: agi, dc: 13 }
+    on_success: chapter2/shadow_ambush
+    on_fail: chapter2/trap_room
+  - label: "Прокатиться мимо, прижавшись к полу"
+    check: { stat: vit, dc: 14 }
+    effects:
+      - { type: stat, stat: vit, add: 1 }
+    on_success: chapter2/shadow_ambush
+    on_fail: chapter2/trap_room

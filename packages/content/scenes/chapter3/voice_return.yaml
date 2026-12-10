@@ -1,0 +1,19 @@
+id: chapter3/voice_return
+title: Голос сдерживает слово
+art: char/envoy
+text: |
+  Среди пепла к тебе выходит вестник — без маски впервые: лицо человеческое, но глаза фиолетовые, как у Голоса.
+  «Ты принял дар — значит, я пришёл, как обещал. Хозяй предлагает городу договор: дверь останется открытой, но не для Пожирателей. Для тех, кто отвечает».
+  Он протягивает ладонь: «Скажи слово — и буря прекратится сегодня. Не навсегда. Но сегодня».
+choices:
+  - label: "Запомнить каждое слово"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: temple, add: -3 }
+      - { type: log, text: "Голос предложил городу договор" }
+    next: chapter3/city_choice
+  - label: "Отослать вестника"
+    effects:
+      - { type: stat, stat: vit, add: 1 }
+      - { type: relation, faction: temple, add: 3 }
+    next: chapter3/city_choice

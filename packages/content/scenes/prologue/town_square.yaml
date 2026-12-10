@@ -1,0 +1,36 @@
+id: prologue/town_square
+title: Площадь Рынка
+art: loc/town_square
+text: |
+  Площадь круглая, с фонтаном в виде дракона, выплёскивающего воду из пасти.
+  На ящике глашатай орёт: «...все ремёсла и услуги — налог в пользу стражи! Разлом под наблюдением! Кто видел подозрительных — доносить!»
+  Рядом лавка девчонки Милы: верёвки, бинты, дорожный паёк. Вонь от фарса и запах корицы. Это первый город, который ты видишь в этом мире.
+choices:
+  - label: "Купить припасы у Милы"
+    if:
+      not_flag: bought_supplies
+    effects:
+      - { type: flag, key: bought_supplies, value: true }
+      - { type: item, item: ration, qty: 3 }
+      - { type: item, item: bandage, qty: 2 }
+      - { type: resource, resource: gold, add: -10 }
+      - { type: log, text: "Ты купил припасы у Милы" }
+    next: prologue/town_square
+  - label: "Зайти в таверну"
+    next: prologue/tavern
+  - label: "Отправиться к гильдии «Рассвет»"
+    next: prologue/guild_master
+  - label: "Зайти в храм"
+    next: prologue/temple
+  - label: "Следовать белому знаку у реки"
+    if:
+      flag: chapter1_done
+    effects:
+      - { type: log, text: "Начата Глава 2: Цена союзников" }
+    next: chapter2/white_flash
+  - label: "Выйти на стены — буря близко"
+    if:
+      flag: chapter2_done
+    effects:
+      - { type: log, text: "Начата Глава 3: Пепельный сезон" }
+    next: chapter3/alarm

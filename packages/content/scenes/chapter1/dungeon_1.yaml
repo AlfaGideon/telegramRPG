@@ -1,0 +1,18 @@
+id: chapter1/dungeon_1
+title: Тоннель под рекой
+art: loc/tunnels
+text: |
+  Лаз уходит вниз, под корни и воду. Стены — старая кладка, чужая, не городская: её строили до Эльдории.
+  Капает. Фиолетовый отсвет пульсирует впереди, как сердце. Под ногой — скользкая плита, и ты слышишь, как за спиной что-то щёлкает: камень, рычаг, старая механика.
+  Воздух пахнет озоном и рыбой. Дорога ведёт к свету.
+choices:
+  - label: "Пройти по камням аккуратно"
+    check: { stat: agi, dc: 12 }
+    on_success: chapter1/dungeon_2
+    on_fail: chapter1/dungeon_1
+  - label: "Идти быстро, пока не стало хуже"
+    check: { stat: vit, dc: 13 }
+    effects:
+      - { type: stat, stat: vit, add: 1 }
+    on_success: chapter1/dungeon_2
+    on_fail: chapter1/dungeon_1

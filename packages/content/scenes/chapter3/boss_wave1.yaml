@@ -1,0 +1,28 @@
+id: chapter3/boss_wave1
+title: Первая волна
+art: boss/rift_devourer
+text: |
+  Пожиратель наступает по стене, как по бордюру. Камень трескается под ним, стрелы гаснут в его боку и не всплывают.
+  Ты бьёшь там, где щель между камнями и плотью, — там, где светится внутри. Каждая дырка отвечает вспышкой и визгом на весь город.
+  Союзник (если с тобой) кричит что-то о левой стороне. Левая сторона обрушивается.
+choices:
+  - label: "Атаковать щель в броне"
+    check: { stat: str, dc: 14 }
+    effects:
+      - { type: resource, resource: xp, add: 50 }
+      - { type: log, text: "Ты пробил броню Пожирателя (вклад)" }
+    on_success: chapter3/boss_wave2
+    on_fail: chapter3/boss_wave2
+  - label: "Увернуться и бить в уязвимое место"
+    check: { stat: agi, dc: 14 }
+    effects:
+      - { type: resource, resource: xp, add: 50 }
+    on_success: chapter3/boss_wave2
+    on_fail: chapter3/boss_wave2
+  - label: "Прикрыть бойцов за собой"
+    check: { stat: vit, dc: 15 }
+    effects:
+      - { type: relation, faction: guard, add: 5 }
+      - { type: resource, resource: xp, add: 50 }
+    on_success: chapter3/boss_wave2
+    on_fail: chapter3/boss_wave2

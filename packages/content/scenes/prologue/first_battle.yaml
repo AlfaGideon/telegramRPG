@@ -1,0 +1,30 @@
+id: prologue/first_battle
+title: Первый бой
+art: char/goblin_scout
+text: |
+  У восточных ворот — визг. Гоблин-разведчик в потрёпанной коже тычет в тебя коротким копьём: он не ждал, что новичок выйдет первым.
+  Кэйл за спиной: «Не паникуй! Шаг назад — и бей, где болит!»
+  Твоё сердце колотится в висках, но руки уже помнят стойку. Гоблин прыгает, брызгая слюной.
+choices:
+  - label: "Атаковать напрямую"
+    check: { stat: str, dc: 11 }
+    effects:
+      - { type: flag, key: won_first_battle, value: true }
+      - { type: resource, resource: xp, add: 30 }
+      - { type: item, item: goblin_trophy, qty: 1 }
+    on_success: prologue/temple
+    on_fail: prologue/walls_night
+  - label: "Ударить с уклонением"
+    check: { stat: agi, dc: 11 }
+    effects:
+      - { type: flag, key: won_first_battle, value: true }
+      - { type: resource, resource: xp, add: 30 }
+      - { type: item, item: goblin_trophy, qty: 1 }
+    on_success: prologue/temple
+    on_fail: prologue/walls_night
+  - label: "Позвать стражу"
+    effects:
+      - { type: flag, key: fled_first_battle, value: true }
+      - { type: relation, faction: guard, add: -3 }
+      - { type: relation, faction: guild, add: -5 }
+    next: prologue/walls_night

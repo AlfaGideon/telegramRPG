@@ -1,0 +1,16 @@
+id: prologue/night_tavern
+title: Ночь в таверне
+art: loc/tavern
+text: |
+  «Улыбка гоблина» закрыта, но Брам пускает через чёрный ход. Внутри — полсотни горожан, котлы с глинтвейном, чужой певец бормочет балладу о Разломе, явно позабывая слова.
+  «Сиди тихо и пей медленно, — Брам ставит кружку. — Кто бежит к Разлому — искатель. Кто сидит здесь — живой. А живых, поверь, больше».
+  За окном далёкий гул. Ты слушаешь его до рассвета, и Брам не берёт за это ни гроша.
+choices:
+  - label: "Переждать ночь в таверне"
+    effects:
+      - { type: flag, key: sided_tavern, value: true }
+      - { type: flag, key: talked_bram, value: true }
+      - { type: relation, faction: town, add: 5 }
+      - { type: resource, resource: gold, add: -5 }
+      - { type: log, text: "Ты переждал ночь в таверне" }
+    next: prologue/epilogue

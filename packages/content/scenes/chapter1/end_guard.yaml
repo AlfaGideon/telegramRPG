@@ -1,0 +1,14 @@
+id: chapter1/end_guard
+title: Сторона стражи
+art: loc/village_gate
+text: |
+  Воррен выслушивает, кивает дважды и... улыбается. Это неожиданно.
+  «Книга, шарф, заложники. Всё как по учебнику. Через неделю стража откроет тебе ворота в любую часть города. И — жалование. За счёт города, не гильдии».
+  Торвин на воротах подмигивает: «Значит, теперь мы коллеги. Не подведи».
+choices:
+  - label: "Принять жалование и службу"
+    effects:
+      - { type: resource, resource: gold, add: 50 }
+      - { type: relation, faction: guard, add: 10 }
+      - { type: item, item: guard_badge, qty: 1 }
+    next: chapter1/night_warning

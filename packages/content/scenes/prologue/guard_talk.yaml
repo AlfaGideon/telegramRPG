@@ -1,0 +1,20 @@
+id: prologue/guard_talk
+title: Стражник Торвин
+art: loc/village_gate
+text: |
+  Торвин — усталое лицо, добрый взгляд, на шее амулет из кусочка Разлома.
+  «Из Разлома?» — он сплюывает. — «Второй за месяц. Первого унесло обратно. Надеюсь, ты удачливее».
+  «Слушай: внутри города держись правил. Глашатай на площади говорит важное. Таверна “Улыбка гоблина” — если ищешь работу. А гильдия “Рассвет” — если ищешь славу... то есть смерть. Шучу».
+  Он хохочет сам себе и пропускает через ворота.
+choices:
+  - label: "Поблагодарить и войти"
+    effects:
+      - { type: flag, key: met_guard, value: true }
+      - { type: relation, faction: guard, add: 5 }
+    next: prologue/town_square
+  - label: "Расспросить о Разломе"
+    effects:
+      - { type: flag, key: met_guard, value: true }
+      - { type: flag, key: heard_rumor, value: true }
+      - { type: relation, faction: guard, add: 3 }
+    next: prologue/town_square

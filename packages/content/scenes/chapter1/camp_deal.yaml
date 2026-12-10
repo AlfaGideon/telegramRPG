@@ -1,0 +1,26 @@
+id: chapter1/camp_deal
+title: Сделка у костра
+art: loc/smuggler_camp
+text: |
+  Тебя окружают, но не бьют. Выходит заместитель Кэйна — женщина с серым шарфом и спокойными глазами.
+  «Кэйн не оставляет свидетелей, — говорит она, — но Кэйн и не убивает без выгоды. Послушай: Разлом — не проклятие. Это единственная дорога, которую не облагают налогом. Купцы жадные, стража слепая. А мы просто везём».
+  Она протягивает кошель: «Уходи. Забудь холмы. Или останься — тогда увидишь, под рекой, что тут на самом деле строится».
+choices:
+  - label: "Взять кошелёк и уйти"
+    effects:
+      - { type: flag, key: accepted_deal, value: true }
+      - { type: resource, resource: gold, add: 30 }
+      - { type: relation, faction: league, add: 5 }
+      - { type: log, text: "Ты принял сделку контрабандистов" }
+    next: chapter1/captain_choice
+  - label: "Отказаться и сорвать переговоры"
+    effects:
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter1/camp_fight
+  - label: "Притвориться согласным — провести к тоннелю"
+    check: { stat: int, dc: 14 }
+    effects:
+      - { type: flag, key: accepted_deal, value: true }
+      - { type: stat, stat: int, add: 1 }
+    on_success: chapter1/tunnel_hook
+    on_fail: chapter1/camp_fight

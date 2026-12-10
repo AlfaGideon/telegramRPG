@@ -1,0 +1,20 @@
+id: chapter3/war_council
+title: Совет трёх сил
+art: loc/town_square
+text: |
+  У фонтана сняли воду и поставили стол с картой. Воррен: «Стена держит. Рейна: «Гильдия бьёт первым». Мила: «Лига уводит золото и людей — и правильно».
+  Три голоса, три города в одном. И один человек, который видел то, что под ними всеми.
+  «Решай, где быть тебе, — говорит Рейна. — Пока ты думаешь — оно уже не думает. Оно просто растёт».
+choices:
+  - label: "Укреплять стену со стражей"
+    effects:
+      - { type: relation, faction: guard, add: 5 }
+    next: chapter3/fortify
+  - label: "Готовить обереги с гильдией"
+    effects:
+      - { type: relation, faction: guild, add: 5 }
+    next: chapter3/guild_ritual
+  - label: "Готовить эвакуацию с Лигой"
+    effects:
+      - { type: relation, faction: league, add: 5 }
+    next: chapter3/league_moves

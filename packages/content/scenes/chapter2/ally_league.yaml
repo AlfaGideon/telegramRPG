@@ -1,0 +1,19 @@
+id: chapter2/ally_league
+title: Союзник Лиги
+art: loc/tavern
+text: |
+  В «Улыбке гоблина» за столом — Мила, перед ней развёрнута старая карта реки и латунный ключ.
+  «Лига не даёт штурмовать. Лига даёт карту и ключ. — она хлопает по карте. — Ветка 3 начинается у мельницы, а заканчивается там, где кончается всякая торговля».
+  Брам молча ставит тебе кружку на вынос: «Возвращайся. Я поставлю её на то же место».
+choices:
+  - label: "Выходить к реке"
+    effects:
+      - { type: relation, faction: league, add: 5 }
+      - { type: item, item: brass_key, qty: 1 }
+      - { type: log, text: "Союзник: связная Мила, есть латунный ключ" }
+    next: chapter2/river_descent
+  - label: "Спросить, что Лига знает о Голосе"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: relation, faction: league, add: 3 }
+    next: chapter2/river_descent

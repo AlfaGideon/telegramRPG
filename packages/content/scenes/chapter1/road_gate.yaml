@@ -1,0 +1,28 @@
+id: chapter1/road_gate
+title: Задание у доски объявлений
+art: loc/village_gate
+text: |
+  Рейна прикалывает к доске свиток: «Пропали три фургона на Рассветных холмах. Экипажи — целы, грузы — нет. Новичкам — разведка, ветеранам — не мешать».
+  Кэйл шепчет: «Не слушай её про “новичков”. Она хочет, чтобы ты увидел холмы раньше, чем они увидят тебя».
+  За воротами дорога вьётся к востоку, мимо ветряков. Ветер пахнет дымом и травой.
+choices:
+  - label: "Выйти в путь немедленно"
+    effects:
+      - { type: log, text: "Ты взял задание о пропавших фургонах" }
+    next: chapter1/road_furgon
+  - label: "Сначала запастись припасами"
+    if:
+      not_flag: bought_supplies
+    effects:
+      - { type: flag, key: bought_supplies, value: true }
+      - { type: item, item: ration, qty: 3 }
+      - { type: item, item: bandage, qty: 3 }
+      - { type: resource, resource: gold, add: -10 }
+    next: chapter1/road_gate
+  - label: "Спросить Торвина о дороге"
+    if:
+      not_flag: met_guard
+    effects:
+      - { type: flag, key: met_guard, value: true }
+      - { type: relation, faction: guard, add: 3 }
+    next: chapter1/road_gate

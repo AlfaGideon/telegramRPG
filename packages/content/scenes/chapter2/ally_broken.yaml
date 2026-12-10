@@ -1,0 +1,20 @@
+id: chapter2/ally_broken
+title: Долг, которого не вернуть
+art: loc/tavern
+text: |
+  Союзника вытащил кто-то другой — через сутки, обмороженного, с помятой рёбрами. Он сидит в таверне, не глядя на огонь.
+  «Я не скажу, что ты предатель. Ты выбрал — значит, так и было надо. Но я запомнил, как звучит темнота, когда в ней остаёшься один».
+  Брам молча ставит кружку между вами и уходит. Разговора не получится. Получится только признание долга.
+choices:
+  - label: "Извиниться и поклясться исправить"
+    effects:
+      - { type: relation, faction: guild, add: -5 }
+      - { type: relation, faction: guard, add: -5 }
+      - { type: resource, resource: xp, add: 20 }
+      - { type: log, text: "Ты признал долг перед брошенным союзником" }
+    next: chapter2/rift_storm
+  - label: "Молча заплатить за его лечение"
+    effects:
+      - { type: resource, resource: gold, add: -30 }
+      - { type: relation, faction: town, add: 5 }
+    next: chapter2/rift_storm

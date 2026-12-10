@@ -1,0 +1,24 @@
+id: chapter3/last_night
+title: Последняя ночь
+art: loc/tavern
+text: |
+  «Улыбка гоблина» полна, как никогда: стража, гильдия, торговцы, дети с ладанками. Брам разливает последнее и не берёт денег.
+  Торвин поднимает кружку: «За пришельца! Первого, кто пришёл — и остался!» Хор: «За пришельца!»
+  Рейна не пьёт — она смотрит в окно, где Разлом светит, как больной зуб. Мила считает стрелы и вдруг смеётся: «Знаете, что смешно? Завтра может не быть рынка. А я всё равно считаю».
+choices:
+  - label: "Выпить с товарищами"
+    effects:
+      - { type: relation, faction: town, add: 5 }
+      - { type: relation, faction: guard, add: 3 }
+      - { type: resource, resource: hp, add: 10 }
+    next: chapter3/rift_opens
+  - label: "Провести ночь наедине с собой"
+    effects:
+      - { type: stat, stat: vit, add: 2 }
+      - { type: resource, resource: mp, add: 10 }
+    next: chapter3/rift_opens
+  - label: "Проверить припасы и оружие"
+    effects:
+      - { type: item, item: bandage, qty: 3 }
+      - { type: stat, stat: agi, add: 1 }
+    next: chapter3/rift_opens

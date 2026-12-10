@@ -1,0 +1,21 @@
+id: chapter2/collapse_escape
+title: Обвал
+art: loc/tunnels
+text: |
+  За спиной рушится жертвенник, потом — потолок, потом — весь маршрут, по которому ты пришёл. Пыль, крик союзника, стон камня.
+  Единственный выход — наверх, к свету, через щель, которая была здесь сто лет назад и явно не для людей.
+  Кто-то хватает тебя за плащ. Дальше — только прыжок.
+choices:
+  - label: "Бежать не оглядываясь"
+    check: { stat: agi, dc: 14 }
+    effects:
+      - { type: resource, resource: xp, add: 40 }
+    on_success: chapter2/surface_dawn
+    on_fail: chapter2/collapse_escape
+  - label: "Держать завал своими руками, пока не пройдут"
+    check: { stat: vit, dc: 15 }
+    effects:
+      - { type: stat, stat: vit, add: 2 }
+      - { type: relation, faction: guild, add: 5 }
+    on_success: chapter2/surface_dawn
+    on_fail: chapter2/collapse_escape

@@ -1,0 +1,20 @@
+id: chapter1/road_furgon
+title: Опрокинутый фургон
+art: loc/forest_trail
+text: |
+  Через версту от города — фургон лежит на боку, колёса в небо. Лошади нет. Ящики вскрыты, но ткани остались: грабителям нужен был не товар.
+  На земле — волочёный след к реке и... обрывки серой ткани с нашивкой в виде парома.
+  Ворон с криком поднимается с обочины. Дорога пуста.
+choices:
+  - label: "Осмотреть груз"
+    effects:
+      - { type: stat, stat: int, add: 1 }
+      - { type: item, item: rope, qty: 1 }
+      - { type: resource, resource: gold, add: 8 }
+    next: chapter1/road_furgon
+  - label: "Идти по следу к реке"
+    effects:
+      - { type: flag, key: found_trail, value: true }
+    next: chapter1/hills_arrival
+  - label: "Вернуться и доложить"
+    next: chapter1/watchtower
