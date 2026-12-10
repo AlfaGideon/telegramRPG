@@ -14,27 +14,35 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const ART = path.join(ROOT, 'packages/content/art');
 const OUT = path.join(ROOT, 'assets/scenes');
 
-/** Сцена -> иллюстрация из арт-пака. */
+/**
+ * Сцена -> иллюстрация из арт-пака.
+ * Правило: картинка должна совпадать с текстом сцены (место, время суток,
+ * ключевые объекты). Проверяется при ревью — не менять «на глазок».
+ */
 const SCENE_ART: Record<string, string> = {
-  awakening: 'loc/tavern.png',
-  letter: 'loc/guild_hall.png',
-  voice: 'char/envoy.png',
-  square: 'loc/town_square.png',
-  temple: 'loc/temple.png',
+  // Пролог: изба -> письмо -> незнакомец -> выгоревшая площадь -> заколоченный храм
+  awakening: 'loc/village_house.png',
+  letter: 'item/royal_letter.png',
+  voice: 'char/stranger.png',
+  square: 'loc/burned_square.png',
+  temple: 'loc/boarded_temple.png',
   gate: 'loc/village_gate.png',
-  chapter1: 'loc/river_bend.png',
-  chapter1_fork: 'loc/watchtower.png',
+  // Глава 1: тракт -> развилка -> лес -> руины -> ворота столицы
+  chapter1: 'loc/forest_trail.png',
+  chapter1_fork: 'loc/fork_road.png',
   chapter1_forest: 'loc/forest_trail.png',
   chapter1_ruins: 'loc/rift_clearing.png',
-  chapter1_capital: 'loc/training_yard.png',
+  chapter1_capital: 'loc/capital_gate.png',
+  // Глава 2: лестница -> затопленный зал -> алтарь/разлом
   chapter2: 'loc/tunnels.png',
-  chapter2_depths: 'loc/tunnels.png',
+  chapter2_depths: 'loc/flooded_hall.png',
   chapter2_altar: 'loc/rift_heart.png',
   chapter2_choice: 'loc/rift_clearing.png',
-  chapter3: 'loc/walls_night.png',
-  chapter3_camp: 'loc/smuggler_camp.png',
-  chapter3_boss: 'boss/rift_devourer.png',
-  chapter3_final: 'loc/watchtower.png',
+  // Глава 3: горящая столица -> сбор у храма -> Пепельный Хор -> рассвет
+  chapter3: 'loc/capital_burning.png',
+  chapter3_camp: 'loc/temple.png',
+  chapter3_boss: 'boss/ash_choir.png',
+  chapter3_final: 'loc/rift_clearing.png',
   chapter3_end: 'loc/town_square.png',
 };
 
