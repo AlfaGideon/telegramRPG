@@ -24,7 +24,7 @@ import {
   type PlayerUpdate,
 } from '@rpg/core';
 import type { FastifyInstance } from 'fastify';
-import { requireAuth } from '../auth-guard';
+import { requireAuth, requireRole } from '../auth-guard';
 import { sendMessageToPlayer } from '../bot/manager';
 
 function isSuperadmin(role: string): boolean {
@@ -85,6 +85,7 @@ export async function playerRoutes(app: FastifyInstance): Promise<void> {
       const { id } = request.params as { id: string };
       const body = (request.body ?? {}) as Record<string, unknown>;
       const patch: PlayerUpdate = {};
+      const moderator = request.admin!.role === 'moderator';
 
       if (body.level !== undefined) {
         const value = Number(body.level);
@@ -121,6 +122,14 @@ export async function playerRoutes(app: FastifyInstance): Promise<void> {
       if (Object.keys(patch).length === 0) {
         return reply.code(400).send({ error: 'Нет полей для обновления' });
       }
+      if (
+        moderator &&
+        Object.keys(patch).some((key) => key !== 'banned' && key !== 'banReason')
+      ) {
+        return reply
+          .code(403)
+          .send({ error: 'Модератор может только выдавать и снимать бан' });
+      }
 
       const updated = updatePlayer(Number(id), patch, request.admin!.id);
       if (!updated) {
@@ -143,6 +152,15 @@ export async function playerRoutes(app: FastifyInstance): Promise<void> {
 
       const body = (request.body ?? {}) as Record<string, unknown>;
       const action = String(body.action ?? '');
+      if (
+        request.admin!.role === 'moderator' &&
+        action !== 'message' &&
+        action !== 'unban'
+      ) {
+        return reply.code(403).send({
+          error: 'Модератор может только писать игрокам и снимать бан',
+        });
+      }
       const adminId = request.admin!.id;
 
       try {
@@ -296,6 +314,7 @@ export async function playerRoutes(app: FastifyInstance): Promise<void> {
     '/api/items',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const body = (request.body ?? {}) as Record<string, unknown>;
       const id = String(body.id ?? '').trim();
       const name = String(body.name ?? '').trim();
@@ -327,6 +346,7 @@ export async function playerRoutes(app: FastifyInstance): Promise<void> {
     '/api/items/:id',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const { id } = request.params as { id: string };
       if (!deleteItem(id)) {
         return reply.code(409).send({

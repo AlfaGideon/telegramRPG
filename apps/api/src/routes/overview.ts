@@ -16,7 +16,7 @@ import {
   writeAudit,
 } from '@rpg/core';
 import type { FastifyInstance } from 'fastify';
-import { requireAuth } from '../auth-guard';
+import { requireAuth, requireRole } from '../auth-guard';
 import { botStatus, broadcast } from '../bot/manager';
 
 const AUDIENCES = ['all', 'online', 'premium', 'with_character'] as const;
@@ -53,6 +53,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
     '/api/world/boss',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const body = (request.body ?? {}) as Record<string, unknown>;
       const name = String(body.name ?? '').trim();
       const hp = Number(body.hp);
@@ -78,6 +79,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
     '/api/world/boss/damage',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const body = (request.body ?? {}) as Record<string, unknown>;
       const amount = Math.trunc(Number(body.amount));
       if (!Number.isFinite(amount) || amount <= 0) {
@@ -99,6 +101,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
     '/api/world/boss',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       if (!endWorldBoss()) {
         return reply.code(404).send({ error: 'Босс уже спит' });
       }
@@ -115,6 +118,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
     '/api/world/events',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const body = (request.body ?? {}) as Record<string, unknown>;
       const title = String(body.title ?? '').trim();
       const message = String(body.message ?? '').trim();
@@ -137,6 +141,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
     '/api/world/events/:id',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const { id } = request.params as { id: string };
       if (!deleteWorldEvent(Number(id))) {
         return reply.code(404).send({ error: 'Событие не найдено' });
@@ -150,6 +155,7 @@ export async function overviewRoutes(app: FastifyInstance): Promise<void> {
     '/api/world/broadcast',
     { preHandler: requireAuth },
     async (request, reply) => {
+      if (!requireRole(request, reply, ['superadmin', 'admin'])) return;
       const body = (request.body ?? {}) as Record<string, unknown>;
       const message = String(body.message ?? '').trim();
       const audience = AUDIENCES.includes(body.audience as Audience)

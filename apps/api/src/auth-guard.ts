@@ -1,4 +1,4 @@
-import type { Admin, SessionInfo } from '@rpg/core';
+import type { Admin, AdminRole, SessionInfo } from '@rpg/core';
 import { getSession } from '@rpg/core';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
@@ -7,6 +7,16 @@ declare module 'fastify' {
     admin?: Admin;
     session?: SessionInfo;
   }
+}
+
+export function requireRole(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  roles: AdminRole[],
+): boolean {
+  if (request.admin && roles.includes(request.admin.role)) return true;
+  reply.code(403).send({ error: 'Недостаточно прав' });
+  return false;
 }
 
 export async function requireAuth(
