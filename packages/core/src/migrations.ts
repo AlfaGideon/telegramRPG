@@ -113,6 +113,35 @@ const migrations: string[] = [
     updated_at TEXT NOT NULL
   );
   `,
+  `
+  ALTER TABLE players ADD COLUMN premium INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE players ADD COLUMN premium_until TEXT;
+  ALTER TABLE players ADD COLUMN notes TEXT;
+
+  CREATE INDEX IF NOT EXISTS idx_players_last_seen ON players(last_seen_at);
+  CREATE INDEX IF NOT EXISTS idx_players_created ON players(created_at);
+  CREATE INDEX IF NOT EXISTS idx_characters_level ON characters(level);
+  CREATE INDEX IF NOT EXISTS idx_inventory_character ON inventory(character_id);
+
+  CREATE TABLE IF NOT EXISTS world_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'event',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_world_events_created ON world_events(created_at);
+
+  INSERT OR IGNORE INTO items (id, name, rarity, description) VALUES
+    ('weapon/rusty_sword', 'Ржавый меч', 'common', 'Помнит больше боёв, чем ты.'),
+    ('weapon/dawn_blade', 'Клинок рассвета', 'rare', 'Тёплый свет на лезвии не гаснет даже в подземельях.'),
+    ('armor/leather_vest', 'Кожаный жилет', 'common', 'Пахнет дёгтем и дорогой.'),
+    ('armor/wanderer_cloak', 'Мантия странника', 'uncommon', 'Пахнет дорожной пылью и дождём.'),
+    ('potion/heal_small', 'Зелье лечения', 'common', 'Возвращает 40 HP.'),
+    ('ring/moon_ring', 'Кольцо луны', 'epic', 'Показывает путь в темноте.'),
+    ('trinket/old_coin', 'Старая монета', 'common', 'На одной стороне — корона, на другой — трещина.'),
+    ('material/glow_herb', 'Светящаяся трава', 'common', 'Слабо мерцает в темноте.');
+  `,
 ];
 
 export function runMigrations(db: DatabaseSync): void {

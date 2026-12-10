@@ -10,6 +10,7 @@ import { botRoutes } from './routes/bot';
 import { feedRoutes } from './routes/feed';
 import { overviewRoutes } from './routes/overview';
 import { playerRoutes } from './routes/players';
+import { adminRoutes, settingsRoutes } from './routes/settings';
 
 export async function buildApp() {
   getDb();
@@ -44,6 +45,8 @@ export async function buildApp() {
   await app.register(playerRoutes);
   await app.register(botRoutes);
   await app.register(feedRoutes);
+  await app.register(settingsRoutes);
+  await app.register(adminRoutes);
 
   const webDist = path.join(ROOT_DIR, 'apps/web/dist');
   const hasWeb = existsSync(path.join(webDist, 'index.html'));

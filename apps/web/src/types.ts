@@ -45,6 +45,26 @@ export interface Dashboard {
   };
   recent: Activity[];
   bot: BotStatus;
+  chart: Array<{ hour: string; count: number }>;
+  top: TopPlayer[];
+  locations: LocationStat[];
+  world: WorldBoss | null;
+}
+
+export interface TopPlayer {
+  id: number;
+  name: string;
+  className: string;
+  race: string;
+  level: number;
+  xp: number;
+  gold: number;
+}
+
+export interface LocationStat {
+  locationId: string;
+  players: number;
+  online: number;
 }
 
 export interface PlayerListRow {
@@ -54,8 +74,12 @@ export interface PlayerListRow {
   displayName: string | null;
   banned: boolean;
   banReason: string | null;
+  premium: boolean;
+  premiumUntil: string | null;
+  notes: string | null;
   createdAt: string;
   lastSeenAt: string;
+  characterId: number | null;
   characterName: string | null;
   race: string | null;
   className: string | null;
@@ -109,7 +133,54 @@ export interface AuditRow {
   createdAt: string;
 }
 
+export interface WorldBoss {
+  name: string;
+  hp: number;
+  maxHp: number;
+  spawnedAt: string;
+  note?: string;
+}
+
+export interface WorldEvent {
+  id: number;
+  title: string;
+  message: string;
+  kind: string;
+  createdAt: string;
+}
+
+export interface GameSettings {
+  worldName: string;
+  maintenance: boolean;
+  maintenanceMessage: string;
+  registrationOpen: boolean;
+  startingGold: number;
+  xpRate: number;
+  pvpEnabled: boolean;
+  chatEnabled: boolean;
+  premiumEnabled: boolean;
+  premiumStars: number;
+}
+
 export interface WorldSummary {
   online: number;
-  boss: unknown;
+  boss: WorldBoss | null;
+  events: WorldEvent[];
+  locations: LocationStat[];
+  settings: GameSettings;
+}
+
+export interface AdminRow {
+  id: number;
+  username: string;
+  role: AdminRole;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface ItemRow {
+  id: string;
+  name: string;
+  rarity: string;
+  description: string | null;
 }

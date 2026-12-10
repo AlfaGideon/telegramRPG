@@ -10,14 +10,27 @@ export interface PlayerListRow {
   displayName: string | null;
   banned: boolean;
   banReason: string | null;
+  premium: boolean;
+  premiumUntil: string | null;
+  notes: string | null;
   createdAt: string;
   lastSeenAt: string;
+  characterId: number | null;
   characterName: string | null;
   race: string | null;
   className: string | null;
   level: number | null;
   gold: number | null;
   locationId: string | null;
+}
+
+export interface PlayerListQuery {
+  search?: string;
+  status?: 'all' | 'online' | 'banned' | 'active' | 'no_character';
+  sort?: 'last_seen' | 'created' | 'level' | 'gold';
+  order?: 'asc' | 'desc';
+  limit?: number;
+  offset?: number;
 }
 
 export interface PlayerUpdate {
@@ -36,8 +49,12 @@ function mapPlayerRow(row: {
   display_name: string | null;
   banned: number;
   ban_reason: string | null;
+  premium: number;
+  premium_until: string | null;
+  notes: string | null;
   created_at: string;
   last_seen_at: string;
+  character_id: number | null;
   character_name: string | null;
   race: string | null;
   class_name: string | null;
@@ -52,8 +69,12 @@ function mapPlayerRow(row: {
     displayName: row.display_name,
     banned: row.banned === 1,
     banReason: row.ban_reason,
+    premium: row.premium === 1,
+    premiumUntil: row.premium_until,
+    notes: row.notes,
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
+    characterId: row.character_id,
     characterName: row.character_name,
     race: row.race,
     className: row.class_name,
@@ -65,27 +86,74 @@ function mapPlayerRow(row: {
 
 const PLAYER_SELECT = `
   SELECT p.id, p.telegram_id, p.username, p.display_name, p.banned,
-         p.ban_reason, p.created_at, p.last_seen_at,
-         c.name AS character_name, c.race, c.class AS class_name,
-         c.level, c.gold, c.location_id
+         p.ban_reason, p.premium, p.premium_until, p.notes,
+         p.created_at, p.last_seen_at,
+         c.id AS character_id, c.name AS character_name, c.race,
+         c.class AS class_name, c.level, c.gold, c.location_id
   FROM players p
   LEFT JOIN characters c ON c.player_id = p.id
 `;
 
-export function listPlayers(search = '', limit = 100): PlayerListRow[] {
-  const trimmed = search.trim();
-  const term = `%${trimmed}%`;
-  const rows = getDb()
+export function listPlayers(query: PlayerListQuery = {}): {
+  players: PlayerListRow[];
+  total: number;
+} {
+  const db = getDb();
+  const search = query.search?.trim() ?? '';
+  const term = `%${search}%`;
+  const status = query.status ?? 'all';
+  const sort = query.sort ?? 'last_seen';
+  const order = query.order === 'asc' ? 'ASC' : 'DESC';
+  const limit = Math.min(500, Math.max(1, Math.trunc(query.limit ?? 100)));
+  const offset = Math.max(0, Math.trunc(query.offset ?? 0));
+  const onlineCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+  const conditions: string[] = [
+    `(? = '' OR p.telegram_id LIKE ? OR p.username LIKE ? OR p.display_name LIKE ? OR c.name LIKE ?)`,
+  ];
+  const params: Array<string | number> = [search, term, term, term, term];
+
+  if (status === 'online') {
+    conditions.push('p.last_seen_at >= ?');
+    params.push(onlineCutoff);
+  } else if (status === 'banned') {
+    conditions.push('p.banned = 1');
+  } else if (status === 'active') {
+    conditions.push('p.banned = 0');
+  } else if (status === 'no_character') {
+    conditions.push('c.id IS NULL');
+  }
+
+  const where = conditions.join(' AND ');
+  const sortColumn =
+    sort === 'level'
+      ? 'c.level'
+      : sort === 'gold'
+        ? 'c.gold'
+        : sort === 'created'
+          ? 'p.created_at'
+          : 'p.last_seen_at';
+  const nullsLast = sort === 'level' || sort === 'gold' ? 'NULLS LAST' : '';
+
+  const totalRow = db
+    .prepare(
+      `SELECT COUNT(*) AS value
+       FROM players p
+       LEFT JOIN characters c ON c.player_id = p.id
+       WHERE ${where}`,
+    )
+    .get(...params) as { value: number };
+
+  const rows = db
     .prepare(
       `${PLAYER_SELECT}
-       WHERE (? = '' OR p.username LIKE ? OR p.display_name LIKE ? OR c.name LIKE ?)
-       ORDER BY p.last_seen_at DESC
-       LIMIT ?`,
+       WHERE ${where}
+       ORDER BY ${sortColumn} ${order} ${nullsLast}, p.id DESC
+       LIMIT ? OFFSET ?`,
     )
-    .all(trimmed, term, term, term, Math.min(500, Math.max(1, limit))) as Array<
-    Parameters<typeof mapPlayerRow>[0]
-  >;
-  return rows.map(mapPlayerRow);
+    .all(...params, limit, offset) as Array<Parameters<typeof mapPlayerRow>[0]>;
+
+  return { players: rows.map(mapPlayerRow), total: totalRow.value };
 }
 
 export function getPlayer(playerId: number): PlayerListRow | null {
@@ -344,13 +412,33 @@ export function touchPlayer(playerId: number): void {
     .run(nowIso(), playerId);
 }
 
-export function listBroadcastRecipients(): Array<{
+export function listBroadcastRecipients(
+  audience: 'all' | 'online' | 'premium' | 'with_character' = 'all',
+): Array<{
   id: number;
   telegramId: string;
 }> {
+  const conditions = ['p.banned = 0'];
+  const params: Array<string | number> = [];
+
+  if (audience === 'online') {
+    conditions.push('p.last_seen_at >= ?');
+    params.push(new Date(Date.now() - 5 * 60 * 1000).toISOString());
+  } else if (audience === 'premium') {
+    conditions.push('p.premium = 1');
+  } else if (audience === 'with_character') {
+    conditions.push('c.id IS NOT NULL');
+  }
+
   const rows = getDb()
-    .prepare('SELECT id, telegram_id FROM players WHERE banned = 0 ORDER BY id')
-    .all() as Array<{ id: number; telegram_id: string }>;
+    .prepare(
+      `SELECT p.id, p.telegram_id
+       FROM players p
+       LEFT JOIN characters c ON c.player_id = p.id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY p.id`,
+    )
+    .all(...params) as Array<{ id: number; telegram_id: string }>;
   return rows.map((row) => ({ id: row.id, telegramId: row.telegram_id }));
 }
 

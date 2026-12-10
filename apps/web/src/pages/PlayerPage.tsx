@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, errorMessage } from '../api';
 import { useToast } from '../components/Toast';
 import { EmptyState, ErrorBox, Spinner } from '../components/ui';
@@ -10,7 +10,7 @@ import {
   rarityLabel,
   timeAgo,
 } from '../format';
-import type { PlayerDetail } from '../types';
+import type { ItemRow, PlayerDetail } from '../types';
 
 interface FormState {
   level: string;
@@ -34,11 +34,21 @@ export function PlayerPage() {
   const { id } = useParams();
   const playerId = Number(id);
   const { notify } = useToast();
+  const navigate = useNavigate();
 
   const [data, setData] = useState<PlayerDetail | null>(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [items, setItems] = useState<ItemRow[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notes, setNotes] = useState('');
+  const [message, setMessage] = useState('');
+  const [itemId, setItemId] = useState('');
+  const [itemQty, setItemQty] = useState('1');
+  const [flagKey, setFlagKey] = useState('');
+  const [flagValue, setFlagValue] = useState('');
+  const [location, setLocation] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +62,8 @@ export function PlayerPage() {
         banned: result.player.player.banned,
         banReason: result.player.player.banReason ?? '',
       });
+      setNotes(result.player.player.notes ?? '');
+      setLocation(result.player.character?.locationId ?? '');
       setError('');
     } catch (caught) {
       setError(errorMessage(caught));
@@ -61,6 +73,12 @@ export function PlayerPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void api<{ items: ItemRow[] }>('/items')
+      .then((result) => setItems(result.items))
+      .catch(() => setItems([]));
+  }, []);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -94,6 +112,47 @@ export function PlayerPage() {
       notify(errorMessage(caught), 'error');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function runAction(
+    action: string,
+    body: Record<string, unknown> = {},
+    success = 'Готово',
+  ): Promise<void> {
+    setBusy(action);
+    try {
+      const result = await api<{ player: PlayerDetail }>(
+        `/players/${playerId}/action`,
+        { method: 'POST', body: { action, ...body } },
+      );
+      setData(result.player);
+      setNotes(result.player.player.notes ?? '');
+      setLocation(result.player.character?.locationId ?? '');
+      notify(success, 'success');
+    } catch (caught) {
+      notify(errorMessage(caught), 'error');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removePlayer(): Promise<void> {
+    if (
+      !window.confirm(
+        'Удалить игрока и весь его прогресс? Это действие нельзя отменить.',
+      )
+    ) {
+      return;
+    }
+    setBusy('delete');
+    try {
+      await api(`/players/${playerId}`, { method: 'DELETE' });
+      notify('Игрок удалён', 'info');
+      navigate('/players');
+    } catch (caught) {
+      notify(errorMessage(caught), 'error');
+      setBusy(null);
     }
   }
 
@@ -149,6 +208,264 @@ export function PlayerPage() {
       </section>
 
       {error ? <ErrorBox message={error} onRetry={() => void load()} /> : null}
+
+      <section className="panel grid gap-4">
+        <div className="panel-head">
+          <div>
+            <h2>Быстрые действия</h2>
+            <p className="muted small">
+              Всё сразу попадает в аудит и в живую ленту игрока.
+            </p>
+          </div>
+          {player.premium ? (
+            <span className="badge badge-gold">Premium</span>
+          ) : null}
+        </div>
+
+        <div className="quick-actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() => void runAction('give_gold', { amount: 100 }, 'Выдано 100 золота')}
+          >
+            +100 золота
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() => void runAction('give_gold', { amount: 1000 }, 'Выдано 1000 золота')}
+          >
+            +1000 золота
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() => void runAction('give_xp', { amount: 500 }, 'Выдано 500 XP')}
+          >
+            +500 XP
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() => void runAction('give_xp', { amount: 5000 }, 'Выдано 5000 XP')}
+          >
+            +5000 XP
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() => void runAction('heal', {}, 'HP восстановлено')}
+          >
+            Вылечить
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={busy !== null}
+            onClick={() =>
+              void runAction(
+                'premium',
+                { enabled: !player.premium },
+                player.premium ? 'Premium снят' : 'Premium выдан',
+              )
+            }
+          >
+            {player.premium ? 'Снять Premium' : 'Выдать Premium'}
+          </button>
+          {player.banned ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={busy !== null}
+              onClick={() => void runAction('unban', {}, 'Игрок разбанен')}
+            >
+              Разбанить
+            </button>
+          ) : null}
+        </div>
+
+        <div className="two-col">
+          <div className="grid gap-3">
+            <label className="field">
+              <span>Личное сообщение в Telegram</span>
+              <div className="inline-field">
+                <input
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder="Мастер мира: …"
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={!message.trim() || busy !== null}
+                  onClick={() =>
+                    void runAction(
+                      'message',
+                      { text: message.trim() },
+                      'Сообщение отправлено',
+                    ).then(() => setMessage(''))
+                  }
+                >
+                  Отправить
+                </button>
+              </div>
+            </label>
+
+            <label className="field">
+              <span>Заметка мастера</span>
+              <textarea
+                rows={3}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Видно только администраторам"
+              />
+            </label>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={busy !== null}
+                onClick={() =>
+                  void runAction('notes', { notes }, 'Заметка сохранена')
+                }
+              >
+                Сохранить заметку
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-3">
+            <label className="field">
+              <span>Выдать предмет</span>
+              <div className="inline-field">
+                <select
+                  value={itemId}
+                  onChange={(event) => setItemId(event.target.value)}
+                >
+                  <option value="">Выбери предмет…</option>
+                  {items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({item.id})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  max={999}
+                  className="qty-input"
+                  value={itemQty}
+                  onChange={(event) => setItemQty(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={!itemId || busy !== null}
+                  onClick={() =>
+                    void runAction(
+                      'give_item',
+                      { itemId, qty: Number(itemQty) },
+                      'Предмет выдан',
+                    )
+                  }
+                >
+                  Выдать
+                </button>
+              </div>
+            </label>
+
+            <div className="field-grid">
+              <label className="field">
+                <span>Флаг</span>
+                <input
+                  value={flagKey}
+                  onChange={(event) => setFlagKey(event.target.value)}
+                  placeholder="chapter"
+                />
+              </label>
+              <label className="field">
+                <span>Значение</span>
+                <input
+                  value={flagValue}
+                  onChange={(event) => setFlagValue(event.target.value)}
+                  placeholder="1"
+                />
+              </label>
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={!flagKey.trim() || busy !== null}
+                onClick={() =>
+                  void runAction(
+                    'set_flag',
+                    { key: flagKey.trim(), value: flagValue },
+                    'Флаг записан',
+                  )
+                }
+              >
+                Записать флаг
+              </button>
+            </div>
+
+            <label className="field">
+              <span>Телепорт в локацию</span>
+              <div className="inline-field">
+                <input
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="chapter1/eldoria_square"
+                />
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={!location.trim() || busy !== null}
+                  onClick={() =>
+                    void runAction(
+                      'teleport',
+                      { locationId: location.trim() },
+                      'Игрок перемещён',
+                    )
+                  }
+                >
+                  Переместить
+                </button>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div className="danger-row">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm btn-warn"
+            disabled={busy !== null}
+            onClick={() =>
+              void runAction(
+                'reset_progress',
+                {},
+                'Прогресс сброшен к прологу',
+              )
+            }
+          >
+            Сбросить прогресс
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm btn-warn"
+            disabled={busy !== null}
+            onClick={() => void removePlayer()}
+          >
+            {busy === 'delete' ? 'Удаляю…' : 'Удалить игрока'}
+          </button>
+        </div>
+      </section>
 
       <div className="two-col two-col-wide">
         <form className="panel grid gap-4" onSubmit={save}>

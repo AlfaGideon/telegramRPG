@@ -32,7 +32,8 @@ export function DashboardPage() {
     );
   }
 
-  const { stats, bot, recent } = data;
+  const { stats, bot, recent, chart, top, locations, world } = data;
+  const chartMax = Math.max(1, ...chart.map((point) => point.count));
 
   return (
     <div className="grid gap-6">
@@ -61,6 +62,134 @@ export function DashboardPage() {
           hint="суммарно у всех персонажей"
           accent="red"
         />
+      </section>
+
+      <section className="two-col">
+        <div className="panel">
+          <div className="panel-head">
+            <div>
+              <h2>Пульс мира</h2>
+              <p className="muted small">События за последние 24 часа</p>
+            </div>
+            <span className="badge badge-gold">
+              {formatNumber(chart.reduce((sum, point) => sum + point.count, 0))}
+            </span>
+          </div>
+          <div className="chart">
+            {chart.map((point, index) => (
+              <div
+                className="chart-bar"
+                key={point.hour}
+                title={`${new Date(point.hour).toLocaleTimeString('ru-RU', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })} · ${point.count}`}
+              >
+                <div
+                  className="chart-fill"
+                  style={{ height: `${Math.max(4, (point.count / chartMax) * 100)}%` }}
+                />
+                {index % 4 === 0 ? (
+                  <span className="chart-label">
+                    {new Date(point.hour).getHours()}:00
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Топ игроков</h2>
+            <Link className="btn btn-ghost btn-sm" to="/players?sort=level">
+              Все
+            </Link>
+          </div>
+          {top.length === 0 ? (
+            <p className="muted">Пока нет персонажей. Бот создаст их на /start.</p>
+          ) : (
+            <ul className="top-list">
+              {top.map((player, index) => (
+                <li key={player.id}>
+                  <span className="top-rank">{index + 1}</span>
+                  <Link to={`/players/${player.id}`} className="top-main">
+                    <strong>{player.name}</strong>
+                    <span className="muted small">
+                      {player.race} · {player.className}
+                    </span>
+                  </Link>
+                  <span className="mono">{player.level} ур.</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="three-col">
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Мировой босс</h2>
+            <Link className="btn btn-ghost btn-sm" to="/world">
+              Управлять
+            </Link>
+          </div>
+          {world ? (
+            <>
+              <h3 className="world-name">{world.name}</h3>
+              <div className="boss-hp small-bar">
+                <div
+                  className="boss-hp-fill"
+                  style={{
+                    width: `${Math.max(
+                      0,
+                      Math.min(100, (world.hp / Math.max(1, world.maxHp)) * 100),
+                    )}%`,
+                  }}
+                />
+              </div>
+              <div className="muted small">
+                {formatNumber(world.hp)} / {formatNumber(world.maxHp)} HP
+              </div>
+            </>
+          ) : (
+            <p className="muted">Босс спит. Разбуди его на странице «Мир».</p>
+          )}
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Локации</h2>
+          </div>
+          {locations.length === 0 ? (
+            <p className="muted">Пока пусто.</p>
+          ) : (
+            <ul className="compact-list">
+              {locations.map((location) => (
+                <li key={location.locationId}>
+                  <span className="mono small">{location.locationId}</span>
+                  <span className="muted small">
+                    {location.players} · {location.online} онлайн
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Подключение игроков</h2>
+          </div>
+          <p className="muted small">
+            Игроки появляются сами: отправь друзьям ссылку на Telegram-бота и
+            попроси нажать /start. Бот создаст персонажа и запустит пролог.
+          </p>
+          <Link className="btn btn-ghost btn-sm" to="/bot">
+            Открыть бота
+          </Link>
+        </div>
       </section>
 
       <section className="two-col">

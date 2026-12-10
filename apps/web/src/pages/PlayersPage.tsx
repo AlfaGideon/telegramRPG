@@ -9,47 +9,124 @@ function isOnline(iso: string): boolean {
   return Date.now() - new Date(iso).getTime() < 5 * 60 * 1000;
 }
 
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Все игроки' },
+  { value: 'online', label: 'Онлайн' },
+  { value: 'active', label: 'Не в бане' },
+  { value: 'banned', label: 'В бане' },
+  { value: 'no_character', label: 'Без персонажа' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'last_seen', label: 'По активности' },
+  { value: 'level', label: 'По уровню' },
+  { value: 'gold', label: 'По золоту' },
+  { value: 'created', label: 'По регистрации' },
+];
+
 export function PlayersPage() {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
+  const [status, setStatus] = useState('all');
+  const [sort, setSort] = useState('last_seen');
+  const [order, setOrder] = useState<'desc' | 'asc'>('desc');
+  const [page, setPage] = useState(0);
+  const pageSize = 50;
   const [players, setPlayers] = useState<PlayerListRow[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search), 300);
+    const timer = window.setTimeout(() => {
+      setDebounced(search);
+      setPage(0);
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [search]);
 
   const load = useCallback(async () => {
     try {
-      const data = await api<{ players: PlayerListRow[] }>(
-        `/players?search=${encodeURIComponent(debounced)}`,
+      const params = new URLSearchParams({
+        search: debounced,
+        status,
+        sort,
+        order,
+        limit: String(pageSize),
+        offset: String(page * pageSize),
+      });
+      const data = await api<{ players: PlayerListRow[]; total: number }>(
+        `/players?${params.toString()}`,
       );
       setPlayers(data.players);
+      setTotal(data.total);
       setError('');
     } catch (caught) {
       setError(errorMessage(caught));
     }
-  }, [debounced]);
+  }, [debounced, status, sort, order, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+
   return (
     <div className="grid gap-5">
-      <div className="toolbar">
+      <div className="toolbar toolbar-wrap">
         <label className="search">
           <span>⌕</span>
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Имя персонажа, username или Telegram ID"
+            placeholder="Имя, username или Telegram ID"
           />
         </label>
-        <div className="toolbar-info">
-          {players ? `${formatNumber(players.length)} найдено` : '…'}
+
+        <div className="toolbar-actions">
+          <select
+            className="select-compact"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(0);
+            }}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="select-compact"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(0);
+            }}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setOrder(order === 'desc' ? 'asc' : 'desc')}
+            title="Направление сортировки"
+          >
+            {order === 'desc' ? '↓' : '↑'}
+          </button>
+
+          <div className="toolbar-info">
+            {players ? `${formatNumber(total)} найдено` : '…'}
+          </div>
         </div>
       </div>
 
@@ -61,7 +138,7 @@ export function PlayersPage() {
         <EmptyState
           icon="☗"
           title="Пока никого нет"
-          description="Игроки появятся, как только бот начнёт принимать первые /start. Для демонстрации можно выполнить pnpm seed:demo."
+          description="Игроки появятся, как только бот начнёт принимать /start. Открой страницу «Бот», вставь токен и запусти его."
         />
       ) : (
         <div className="panel panel-flush">
@@ -116,13 +193,18 @@ export function PlayersPage() {
                   <td className="mono small">{player.locationId ?? '—'}</td>
                   <td className="mono">{formatNumber(player.gold ?? 0)}</td>
                   <td>
-                    {player.banned ? (
-                      <span className="badge badge-red">бан</span>
-                    ) : isOnline(player.lastSeenAt) ? (
-                      <span className="badge badge-green">онлайн</span>
-                    ) : (
-                      <span className="badge badge-muted">офлайн</span>
-                    )}
+                    <div className="badge-row">
+                      {player.banned ? (
+                        <span className="badge badge-red">бан</span>
+                      ) : isOnline(player.lastSeenAt) ? (
+                        <span className="badge badge-green">онлайн</span>
+                      ) : (
+                        <span className="badge badge-muted">офлайн</span>
+                      )}
+                      {player.premium ? (
+                        <span className="badge badge-gold">premium</span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="muted small">{timeAgo(player.lastSeenAt)}</td>
                 </tr>
@@ -131,6 +213,30 @@ export function PlayersPage() {
           </table>
         </div>
       )}
+
+      {total > pageSize ? (
+        <div className="pagination">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={page === 0}
+            onClick={() => setPage((value) => Math.max(0, value - 1))}
+          >
+            ← Назад
+          </button>
+          <span className="muted small">
+            Страница {page + 1} из {pages}
+          </span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={page + 1 >= pages}
+            onClick={() => setPage((value) => value + 1)}
+          >
+            Вперёд →
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

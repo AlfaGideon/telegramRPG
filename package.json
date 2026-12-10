@@ -13,6 +13,7 @@
     "api": "pnpm --filter @rpg/api start",
     "web": "pnpm --filter @rpg/web dev",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "assets:scenes": "tsx scripts/generate-scene-images.ts",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {

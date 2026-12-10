@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import { api, errorMessage } from './api';
 import { Shell } from './components/Shell';
 import { ToastProvider } from './components/Toast';
+import { AdminsPage } from './pages/AdminsPage';
 import { AuditPage } from './pages/AuditPage';
 import { LoginPage, SetupPage } from './pages/AuthPages';
 import { BotPage } from './pages/BotPage';
@@ -10,6 +11,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { FeedPage } from './pages/FeedPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PlayersPage } from './pages/PlayersPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { WorldPage } from './pages/WorldPage';
 import type { AuthState } from './types';
 
@@ -101,6 +103,8 @@ export default function App() {
           <Route path="world" element={<WorldPage />} />
           <Route path="bot" element={<BotPage />} />
           <Route path="audit" element={<AuditPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="admins" element={<AdminsPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

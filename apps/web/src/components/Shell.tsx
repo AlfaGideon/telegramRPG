@@ -9,6 +9,8 @@ const NAV = [
   { to: '/world', label: 'Мир', icon: '✧' },
   { to: '/bot', label: 'Бот', icon: '⚙' },
   { to: '/audit', label: 'Аудит', icon: '▤' },
+  { to: '/admins', label: 'Админы', icon: '♜' },
+  { to: '/settings', label: 'Настройки', icon: '⚒' },
 ];
 
 function pageTitle(pathname: string): { title: string; subtitle: string } {
@@ -29,6 +31,12 @@ function pageTitle(pathname: string): { title: string; subtitle: string } {
   }
   if (pathname.startsWith('/audit')) {
     return { title: 'Аудит', subtitle: 'История действий администраторов' };
+  }
+  if (pathname.startsWith('/admins')) {
+    return { title: 'Админы', subtitle: 'Роли, доступы и пароли' };
+  }
+  if (pathname.startsWith('/settings')) {
+    return { title: 'Настройки', subtitle: 'Мир, регистрация и демо-данные' };
   }
   return { title: 'Обзор', subtitle: 'Пульс мира и игроков' };
 }
