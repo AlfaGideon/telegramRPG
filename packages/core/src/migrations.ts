@@ -330,6 +330,17 @@ const migrations: string[] = [
     ('pet/raven', 'Питомец: ворон', 'pet',
      'Ворон, который знает больше, чем говорит. Эксклюзив Premium.', 100, 1, 1, 90);
   `,
+  `
+  INSERT OR IGNORE INTO locations
+    (id, name, region, description, min_level, pvp, safe, exits_json, sort) VALUES
+    ('dungeon/echo', 'Подземелье Эха', 'Столица',
+     'Затопленные залы под столицей. Эхо здесь отвечает раньше, чем ты успеваешь сказать.', 4, 0, 0,
+     '["capital/gate"]', 85);
+
+  UPDATE locations
+  SET exits_json = '["road/north","eldoria/square","dungeon/echo"]'
+  WHERE id = 'capital/gate';
+  `,
 ];
 
 export function runMigrations(db: DatabaseSync): void {
