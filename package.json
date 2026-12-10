@@ -1,0 +1,23 @@
+{
+  "name": "telegram-rpg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.22.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @rpg/api --filter @rpg/web dev",
+    "build": "pnpm --filter @rpg/web build",
+    "start": "pnpm build && pnpm --filter @rpg/api start",
+    "serve": "sh scripts/serve.sh",
+    "stop": "sh scripts/stop.sh",
+    "api": "pnpm --filter @rpg/api start",
+    "web": "pnpm --filter @rpg/web dev",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
