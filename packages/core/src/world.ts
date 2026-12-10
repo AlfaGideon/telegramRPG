@@ -1633,6 +1633,10 @@ const CONSUMABLE_HEAL: Record<string, number> = {
   'potion/heal_small': 40,
 };
 
+export function isConsumableItem(itemId: string): boolean {
+  return itemId in CONSUMABLE_HEAL;
+}
+
 export function restPlayer(
   playerId: number,
 ): { ok: true; restored: number } | { ok: false; error: string; remainingMs?: number } {
