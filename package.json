@@ -14,6 +14,7 @@
     "web": "pnpm --filter @rpg/web dev",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "assets:scenes": "tsx scripts/generate-scene-images.ts",
+    "apk": "sh scripts/build-apk.sh",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
