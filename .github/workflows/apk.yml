@@ -5,8 +5,12 @@ on:
   push:
     paths:
       - 'android/**'
-      - 'scripts/build-apk.sh'
-      - 'scripts/generate-apk-icon.ts'
+      - 'apps/**'
+      - 'packages/**'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/apk.yml'
 
 permissions:
@@ -36,6 +40,22 @@ jobs:
           corepack enable
           corepack prepare pnpm@latest --activate
           pnpm install --frozen-lockfile
+
+      # Рантайм встроенного сервера: bun для Android arm64.
+      # В APK идёт как lib/arm64-v8a/libbun.so (см. scripts/build-apk.sh).
+      - name: Рантайм Bun (Android arm64)
+        run: |
+          BUN_VERSION=bun-v1.4.5
+          curl -fsSL -o /tmp/bun-android.zip \
+            "https://github.com/oven-sh/bun/releases/download/${BUN_VERSION}/bun-linux-aarch64-android.zip"
+          mkdir -p build/embedded/bun-android
+          unzip -q /tmp/bun-android.zip -d /tmp/bun-android
+          find /tmp/bun-android -type f -name bun -exec cp {} build/embedded/bun-android/bun \;
+          chmod 755 build/embedded/bun-android/bun
+          test -s build/embedded/bun-android/bun
+
+      - name: Payload встроенного сервера
+        run: pnpm embedded:payload
 
       # Ключ подписи должен быть один и тот же между сборками,
       # иначе Android не даст обновить установленный APK поверх.

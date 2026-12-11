@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
+  ROOT_DIR,
   CLASSES,
   RACES,
   COSMETIC_KINDS,
@@ -73,10 +74,7 @@ import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
 import { getScene, renderScene, type Scene, type SceneChoice } from './scenes';
 import { LOCATION_EVENTS, type LocationEvent } from './location-events';
 
-const SCENE_IMAGE_DIR = path.resolve(
-  import.meta.dirname,
-  '../../../../assets/scenes',
-);
+const SCENE_IMAGE_DIR = path.join(ROOT_DIR, 'assets/scenes');
 const SCENE_PLACEHOLDER_DIR = path.join(SCENE_IMAGE_DIR, 'placeholder');
 
 function sceneImage(sceneId: string): string | null {

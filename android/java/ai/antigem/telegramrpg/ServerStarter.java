@@ -68,6 +68,16 @@ public final class ServerStarter {
                 callback.onResult(true, message);
                 return;
             }
+            // Встроенный режим (APK без Termux): bun + бандл внутри приложения.
+            if (EmbeddedServer.isReady(context)) {
+                if (EmbeddedServer.start(context)) {
+                    waitOnline(context, 0, callback);
+                } else {
+                    callback.onResult(false,
+                            "Не удалось запустить встроенный сервер. Смотри data/server/server.log.");
+                }
+                return;
+            }
             ComponentName target = findRunCommand(context);
             if (target == null) {
                 callback.onResult(false,

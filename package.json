@@ -16,11 +16,14 @@
     "assets:scenes": "tsx scripts/generate-scene-images.ts",
     "assets:art": "tsx scripts/build-scene-art.ts",
     "apk": "sh scripts/build-apk.sh",
+    "embedded:bundle": "node scripts/build-embedded.mjs",
+    "embedded:payload": "sh scripts/build-embedded-payload.sh",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/pngjs": "^6.0.5",
+    "esbuild": "latest",
     "jpeg-js": "^0.4.4",
     "pngjs": "^7.0.0",
     "tsx": "^4.20.0",
