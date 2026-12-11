@@ -44,6 +44,12 @@ const SCENE_ART: Record<string, string> = {
   chapter3_boss: 'boss/ash_choir.png',
   chapter3_final: 'loc/rift_clearing.png',
   chapter3_end: 'loc/town_square.png',
+  // Сезон II: северный тракт -> приют -> след -> переправа -> двойник
+  s2_road: 'loc/s2_road.png',
+  s2_inn: 'loc/s2_inn.png',
+  s2_trail: 'loc/s2_trail.png',
+  s2_crossing: 'loc/river_bend.png',
+  s2_mirror: 'char/s2_double.png',
 };
 
 const MAX_WIDTH = 1280;
