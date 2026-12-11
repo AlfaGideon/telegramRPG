@@ -69,3 +69,5 @@ android/java/.../OverlayService пузырь и плавающая панель
 android/java/.../BootReceiver   автозапуск после перезагрузки
 scripts/build-apk.sh            сборка без Gradle
 ```
+
+Ключ подписи кэшируется в CI: обновление APK идёт поверх без удаления приложения.
