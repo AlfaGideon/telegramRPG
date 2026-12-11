@@ -72,6 +72,22 @@ import {
 } from '@rpg/core';
 import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
 import { getScene, renderScene, type Scene, type SceneChoice } from './scenes';
+import {
+  DIRECTIONS,
+  LANDMARKS,
+  LANDMARK_BY_LOCATION,
+  MAP_LEGEND,
+  SCENE_ANCHORS,
+  WORLD_START,
+  canMove,
+  biomeAt,
+  cellKey,
+  inBounds,
+  mapText,
+  passNameAt,
+  isPassCell,
+  type WorldPos,
+} from './world';
 import { LOCATION_EVENTS, type LocationEvent } from './location-events';
 
 const SCENE_IMAGE_DIR = path.join(ROOT_DIR, 'assets/scenes');
@@ -240,15 +256,14 @@ function backToMenu(keyboard: InlineKeyboard): InlineKeyboard {
 }
 
 function mainMenuKeyboard(): InlineKeyboard {
-  // Плотное меню: 6 разделов, всё остальное — внутри подразделов.
+  // Плотное меню: сюжет живёт на карте (метка !), отдельного раздела нет.
   return new InlineKeyboard()
-    .text('📖 Сюжет', 'menu:scene')
+    .text('🗺 Мир', 'menu:go')
     .text('👤 Профиль', 'menu:profile')
     .row()
-    .text('🗺 Мир', 'menu:go')
     .text('💬 Чат', 'menu:chat')
-    .row()
     .text('⚔️ Дела', 'menu:deeds')
+    .row()
     .text('⋯ Ещё', 'menu:more');
 }
 
@@ -290,9 +305,8 @@ async function sendMainMenu(ctx: Context): Promise<void> {
   await ctx.reply(
     [
       '🎛 Меню',
-      '📖 Сюжет — история с картинками.',
-      '🗺 Мир — ты здесь: карта, действия и зрители.',
-      '⚙️ Остальное — в подразделах: Профиль, Чат, Дела, Ещё.',
+      '🗺 Мир — карта 10×10: ходи по клеткам стрелками, квесты ждут на карте (метка !).',
+      '👤 Профиль, 💬 Чат, ⚔️ Дела, ⋯ Ещё — остальные разделы.',
     ].join('\n'),
     { reply_markup: mainMenuKeyboard() },
   );
@@ -303,14 +317,14 @@ async function sendHelp(ctx: Context): Promise<void> {
     [
       '⚔️ Как играть',
       '',
-      'Меню — шесть разделов, остальное в подразделах:',
-      '• «📖 Сюжет» — история с картинками и выборами;',
-      '• «👤 Профиль» — статы, сумка, топ;',
-      '• «🗺 Мир» — где ты сейчас: картина места, действия, выходы, зрители;',
-      '• «💬 Чат» — локальный и мировой чат;',
-      '• «⚔️ Дела» — дуэль, отдых, рынок, лавка, гильдия;',
-      '• «⋯ Ещё» — Premium, бонус, поддержка, обзор мира, помощь.',
+      'Мир — карта 10×10 по биомам. Двигайся стрелками ⬆️⬇️⬅️➡️.',
+      '• Клетка «@» — ты; «!» — квест истории; «+» — проход между биомами;',
+      '  между биомами можно перейти только через «+» (перевал, брод, ворота).',
+      '• Сюжет встроен в карту: дошёл(а) до «!» — история продолжается здесь же.',
+      '• На ориентирах (деревня, храм, кузница, арена…) — действия ✨,',
+      '  картинка места и «Кто здесь».',
       '',
+      'Разделы меню: 🗺 Мир, 👤 Профиль, 💬 Чат, ⚔️ Дела, ⋯ Ещё.',
       'Слеш-команд всего две: /start — войти в мир, /restart — начать заново.',
     ].join('\n'),
     { reply_markup: mainMenuKeyboard() },
@@ -657,12 +671,22 @@ async function handleSceneCallback(
     // У старого сообщения могло не быть клавиатуры.
   }
 
-  await sendScene(
-    ctx,
-    profile.playerId,
-    choice.next,
-    `Ты ${choice.log}.\n\n`,
-  );
+  const logPrefix = `Ты ${choice.log}.\n\n`;
+  // Телепорт выбора переносит и точку на карте — история не рвётся.
+  if (choice.teleport) {
+    const cell = LANDMARK_BY_LOCATION[choice.teleport];
+    if (cell) setWorldPos(profile.playerId, cell);
+  }
+
+  // Следующий шаг истории: если его якорь здесь же — показываем сразу,
+  // иначе возвращаем на карту: дальше игрок идёт к клетке !.
+  const nextAnchor = SCENE_ANCHORS[choice.next] ?? null;
+  const pos = getWorldPos(profile.playerId);
+  if (nextAnchor && cellKey(nextAnchor) === cellKey(pos)) {
+    await sendScene(ctx, profile.playerId, choice.next, logPrefix);
+    return;
+  }
+  await sendWorld(ctx, profile.playerId, logPrefix);
 }
 
 /* ------------------------------------------------------------------ */
@@ -730,7 +754,7 @@ function locationKeyboard(locationId: string, playerId: number): InlineKeyboard 
     .text('👥 Кто здесь', 'menu:who')
     .text('🌍 Обзор мира', 'menu:world')
     .row()
-    .text('📖 Сюжет', 'menu:scene')
+    .text('🗺 Мир', 'menu:go')
     .text('⬅️ Меню', 'menu:main');
   return keyboard;
 }
@@ -818,11 +842,172 @@ async function handleTravelCallback(
     return;
   }
   await ctx.answerCallbackQuery({ text: `Ты в «${result.location.name}»` });
+  const landmark = LANDMARK_BY_LOCATION[targetId];
+  if (landmark) setWorldPos(who.playerId, landmark);
   await sendLocation(
     ctx,
     who.playerId,
     result.fast ? '✨ Быстрый путь Premium.\n\n' : '',
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Мир 10×10: биомы, клетки, стрелки, квесты на карте                  */
+/* ------------------------------------------------------------------ */
+
+function getWorldPos(playerId: number): WorldPos {
+  const rawX = getFlag(playerId, 'world_x');
+  const rawY = getFlag(playerId, 'world_y');
+  if (rawX === null || rawY === null) return { ...WORLD_START };
+  const pos = { x: Number(rawX), y: Number(rawY) };
+  return inBounds(pos) ? pos : { ...WORLD_START };
+}
+
+function setWorldPos(playerId: number, pos: WorldPos): void {
+  setFlag(playerId, 'world_x', String(pos.x));
+  setFlag(playerId, 'world_y', String(pos.y));
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function worldKeyboard(playerId: number, landmarkId: string | null): InlineKeyboard {
+  const keyboard = new InlineKeyboard();
+  keyboard.text('⬆️', 'menu:world:n').row();
+  keyboard.text('⬅️', 'menu:world:w').text('⬇️', 'menu:world:s').text('➡️', 'menu:world:e').row();
+  if (landmarkId) {
+    for (const event of visibleLocationEvents(playerId, landmarkId)) {
+      const cooling = eventCooldownLeft(playerId, event) > 0;
+      keyboard
+        .text(`${cooling ? '⏳' : '✨'} ${event.label}`, `evt:${landmarkId}:${event.id}`)
+        .row();
+    }
+  }
+  keyboard
+    .text('👥 Кто здесь', 'menu:who')
+    .text('🌍 Обзор мира', 'menu:world')
+    .row()
+    .text('⬅️ Меню', 'menu:main');
+  return keyboard;
+}
+
+/**
+ * Карта мира: биом текущей клетки, картинка ориентира (если он здесь),
+ * текст карты с метками (@ ты, ! квест, + проход) и стрелки движения.
+ */
+async function sendWorld(ctx: Context, playerId: number, prefix = ''): Promise<void> {
+  const character = getCharacter(playerId);
+  if (!character) return;
+  const pos = getWorldPos(playerId);
+  const here = cellKey(pos);
+  const current = currentSceneId(playerId);
+  const anchor = SCENE_ANCHORS[current] ?? null;
+
+  // Стоим на якоре текущего шага истории — сцена разыгрывается на месте.
+  if (anchor && cellKey(anchor) === here) {
+    await sendScene(ctx, playerId, current, prefix);
+    return;
+  }
+
+  const biome = biomeAt(pos);
+  const landmarkId = LANDMARKS[here] ?? null;
+  const location = landmarkId
+    ? listLocations().find((item) => item.id === landmarkId) ?? null
+    : null;
+
+  const lines: string[] = [];
+  if (prefix.trim().length > 0) lines.push(prefix.trimEnd(), '');
+  lines.push(`🌍 ${biome?.name ?? 'Край карты'}`);
+  if (biome?.desc) lines.push(biome.desc);
+  if (location) {
+    lines.push('', `✧ ${escapeHtml(location.name)}`);
+    if (location.description) lines.push(escapeHtml(location.description));
+  }
+  lines.push('', `<pre>${mapText(pos, anchor)}</pre>`, '', MAP_LEGEND);
+  if (anchor) {
+    const quest = getScene(current);
+    lines.push('', `📌 Квест: «${escapeHtml(quest.title)}» — иди к клетке ! на карте.`);
+  }
+
+  const caption = lines.join('\n');
+  const keyboard = worldKeyboard(playerId, landmarkId);
+  const image = landmarkId ? locationImage(landmarkId) : null;
+
+  if (image && caption.length <= 1024) {
+    try {
+      await ctx.replyWithPhoto(new InputFile(image), {
+        caption,
+        parse_mode: 'HTML',
+        reply_markup: keyboard,
+      });
+      return;
+    } catch {
+      // Картина не ушла — карта важнее картинки.
+    }
+  }
+  await ctx.reply(caption, { parse_mode: 'HTML', reply_markup: keyboard });
+}
+
+/** Шаг по карте: ⬆️⬇️⬅️➡️. Переход между биомами — только через проход «+». */
+async function handleWorldMove(
+  ctx: Context,
+  dir: 'n' | 's' | 'w' | 'e',
+): Promise<void> {
+  const who = await withCharacter(ctx);
+  if (!who) {
+    await ctx.answerCallbackQuery({ text: 'Сначала создай персонажа' }).catch(() => undefined);
+    return;
+  }
+  const from = getWorldPos(who.playerId);
+  const delta = DIRECTIONS[dir];
+  const to = { x: from.x + delta.x, y: from.y + delta.y };
+  if (!inBounds(to)) {
+    await ctx.answerCallbackQuery({
+      text: 'Край карты — дальше только внутрь мира.',
+      show_alert: true,
+    }).catch(() => undefined);
+    return;
+  }
+  if (!canMove(from, to)) {
+    await ctx.answerCallbackQuery({
+      text: 'Непроходимо. Между биомами — только через клетку «+»: перевал, брод или ворота.',
+      show_alert: true,
+    }).catch(() => undefined);
+    return;
+  }
+
+  setWorldPos(who.playerId, to);
+  await ctx.answerCallbackQuery().catch(() => undefined);
+
+  const toKey = cellKey(to);
+  const fromBiome = biomeAt(from);
+  const toBiome = biomeAt(to);
+  const crossing = fromBiome?.id !== toBiome?.id;
+  const landmarkId = LANDMARKS[toKey] ?? null;
+  let prefix = '';
+  if (landmarkId) {
+    const character = getCharacter(who.playerId);
+    if (character && character.locationId !== landmarkId) {
+      teleportPlayer(who.playerId, landmarkId);
+    }
+    prefix = `✧ ${escapeHtml(locationName(landmarkId))}\n\n`;
+  } else if (crossing && isPassCell(to)) {
+    prefix = `🛤 ${passNameAt(to) ?? 'Переход'}\n\n`;
+  } else if (crossing) {
+    prefix = `→ ${toBiome?.name ?? ''}\n\n`;
+  }
+
+  const current = currentSceneId(who.playerId);
+  const anchor = SCENE_ANCHORS[current];
+  if (anchor && cellKey(anchor) === toKey) {
+    await sendScene(ctx, who.playerId, current, prefix);
+    return;
+  }
+  await sendWorld(ctx, who.playerId, prefix);
 }
 
 /** ✨ Событие локации: награда + результат. Одноразовые пропадают, кулдауны — по таймеру. */
@@ -1648,7 +1833,10 @@ async function handleMenuCallback(ctx: Context, action: string): Promise<void> {
   }
 
   const playerId = profile.playerId;
-  await ctx.answerCallbackQuery().catch(() => undefined);
+  // Шаги мира отвечают сами (нужен alert «непроходимо»), остальным — галочка.
+  if (!action.startsWith('world:')) {
+    await ctx.answerCallbackQuery().catch(() => undefined);
+  }
 
   switch (action) {
     case 'main':
@@ -1656,13 +1844,26 @@ async function handleMenuCallback(ctx: Context, action: string): Promise<void> {
       await sendMainMenu(ctx);
       return;
     case 'scene':
-      await sendScene(ctx, playerId, currentSceneId(playerId));
+      // Сюжет больше не отдельный раздел — он живёт на карте (метка !).
+      await sendWorld(ctx, playerId);
       return;
     case 'profile':
       await sendProfile(ctx, playerId);
       return;
     case 'go':
-      await sendLocation(ctx, playerId);
+      await sendWorld(ctx, playerId);
+      return;
+    case 'world:n':
+      await handleWorldMove(ctx, 'n');
+      return;
+    case 'world:s':
+      await handleWorldMove(ctx, 's');
+      return;
+    case 'world:w':
+      await handleWorldMove(ctx, 'w');
+      return;
+    case 'world:e':
+      await handleWorldMove(ctx, 'e');
       return;
     case 'who':
       await handleWho(ctx);
