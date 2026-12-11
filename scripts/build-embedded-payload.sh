@@ -24,6 +24,12 @@ cp "$BUNDLE" "$STAGE/apps/api/src/server.bundle.js"
 cp -R "$ROOT/apps/web/dist" "$STAGE/apps/web/dist"
 cp -R "$ROOT/assets/scenes" "$STAGE/assets/scenes"
 
+# grammy — внешний пакет бандла (см. build-embedded.mjs): его node-fetch-стек
+# нельзя вплетать в esbuild, иначе бот не достучится до Telegram.
+echo "→ grammy (внешний пакет)"
+npm install --prefix "$STAGE" --omit=dev --no-audit --no-fund --loglevel=error grammy@1.48.0
+test -d "$STAGE/node_modules/grammy"
+
 # Рантайм bun НЕ в payload: он идёт в APK как lib/arm64-v8a/libbun.so
 # (см. build-apk.sh) — Android исполняет его из nativeLibraryDir.
 
