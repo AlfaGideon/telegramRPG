@@ -1,6 +1,12 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
+
+// Если есть художественная иконка (icon-source.png) — не перезаписываем
+// установленный вручную ic_launcher.png процедурной заглушкой.
+if (existsSync(path.resolve(import.meta.dirname, '../android/icon-source.png'))) {
+  process.exit(0);
+}
 
 const SIZE = 192;
 
