@@ -46,6 +46,16 @@ public class MainActivity extends Activity {
     private TextView statusView;
     private SharedPreferences prefs;
     private boolean firstCheck = true;
+    private boolean autoEnsured = false;
+
+    /** Запускает сервер на телефоне через терминал и перепроверяет админку. */
+    private void startServerFromApp() {
+        Toast.makeText(this, "Запускаю сервер…", Toast.LENGTH_SHORT).show();
+        ServerStarter.ensure(this, (online, message) -> {
+            Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+            checkServer();
+        });
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -112,6 +122,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if (url.startsWith("rpg://start-server")) {
+                    startServerFromApp();
+                    return true;
+                }
                 if (url.startsWith("rpg://retry")) {
                     checkServer();
                     return true;
@@ -232,9 +246,22 @@ public class MainActivity extends Activity {
                         firstCheck = false;
                         Toast.makeText(
                                 MainActivity.this,
-                                "Сервер не отвечает. Запусти pnpm serve в AntiGem.",
+                                "Сервер не отвечает. Запускаю его в терминале…",
                                 Toast.LENGTH_LONG
                         ).show();
+                    }
+                    if (!autoEnsured) {
+                        autoEnsured = true;
+                        ServerStarter.ensure(MainActivity.this, (online2, message2) -> {
+                            if (online2) {
+                                Toast.makeText(
+                                        MainActivity.this,
+                                        "Сервер запущен",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                                checkServer();
+                            }
+                        });
                     }
                 }
             });
@@ -254,11 +281,13 @@ public class MainActivity extends Activity {
                 + ".muted{color:#697086;font-size:12px;margin-top:22px;}"
                 + "</style></head><body>"
                 + "<h1>Сервер не отвечает</h1>"
-                + "<p>Панель и бот живут в AntiGem. Открой терминал AntiGem и запусти:</p>"
+                + "<p>Нажми кнопку ниже — APK запустит сервер на телефоне через терминал. "
+                + "Или открой терминал AntiGem сам:</p>"
                 + "<div class=\"box\"><code>cd telegramRPG &amp;&amp; pnpm serve</code></div>"
-                + "<p>После запуска вернись сюда и нажми кнопку ниже.</p>"
+                + "<a href=\"rpg://start-server\">▶ Запустить сервер</a> "
                 + "<a href=\"rpg://retry\">Проверить снова</a>"
-                + "<p class=\"muted\">Виджет открывает админку по адресу 127.0.0.1:3000.</p>"
+                + "<p class=\"muted\">Сервер поднимает и бота. Виджет открывает админку "
+                + "по адресу 127.0.0.1:3000.</p>"
                 + "</body></html>";
     }
 

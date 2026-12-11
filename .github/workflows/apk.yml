@@ -1,0 +1,52 @@
+name: APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - 'scripts/build-apk.sh'
+      - 'scripts/generate-apk-icon.ts'
+      - '.github/workflows/apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK (platform-35 + build-tools)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-35" "build-tools;34.0.0" >/dev/null
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+
+      - name: Node + pnpm (иконка APK)
+        run: |
+          corepack enable
+          corepack prepare pnpm@latest --activate
+          pnpm install --frozen-lockfile
+
+      - name: Сборка APK
+        run: |
+          mkdir -p .antigem/android/android-35
+          cp "$ANDROID_HOME/platforms/android-35/android.jar" .antigem/android/android-35/
+          export PATH="$ANDROID_HOME/build-tools/34.0.0:$PATH"
+          sh scripts/build-apk.sh
+
+      - name: Проверка подписи
+        run: apksigner verify --print-certs dist/TelegramRPG-control.apk
+
+      - name: Загрузка артефакта
+        uses: actions/upload-artifact@v4
+        with:
+          name: TelegramRPG-control
+          path: dist/TelegramRPG-control.apk
+          if-no-files-found: error

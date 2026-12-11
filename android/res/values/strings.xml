@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Telegram RPG</string>
+    <string name="widget_status_unknown">● проверка…</string>
+    <string name="widget_start">▶ Запустить сервер</string>
+    <string name="widget_description">Статус сервера админки и быстрый запуск бота</string>
 </resources>
