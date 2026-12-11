@@ -50,6 +50,12 @@ const SCENE_ART: Record<string, string> = {
   s2_trail: 'loc/s2_trail.png',
   s2_crossing: 'loc/river_bend.png',
   s2_mirror: 'char/s2_double.png',
+  // Сезон II, вторая часть: край имени -> деревня/колодец -> колокольня -> рассвет
+  s2_north: 'loc/s2_north.png',
+  s2_village: 'loc/s2_village.png',
+  s2_well: 'loc/s2_well.png',
+  s2_tower: 'loc/s2_tower.png',
+  s2_debt_end: 'loc/s2_debt_end.png',
 };
 
 const MAX_WIDTH = 1280;
