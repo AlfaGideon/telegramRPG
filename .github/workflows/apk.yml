@@ -42,7 +42,9 @@ jobs:
           sh scripts/build-apk.sh
 
       - name: Проверка подписи
-        run: apksigner verify --print-certs dist/TelegramRPG-control.apk
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/34.0.0:$PATH"
+          apksigner verify --print-certs dist/TelegramRPG-control.apk
 
       - name: Загрузка артефакта
         uses: actions/upload-artifact@v4
