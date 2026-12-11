@@ -38,8 +38,8 @@ aapt2 link \
   --java "$BUILD/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 33 \
-  --version-code 2 \
-  --version-name 1.1 \
+  --version-code 3 \
+  --version-name 1.2 \
   --auto-add-overlay
 
 echo "→ Java"
@@ -54,6 +54,21 @@ d8 --lib "$AJAR" --min-api 26 --output "$BUILD/dex" $(cat "$BUILD/classes.txt")
 echo "→ APK"
 cp "$BUILD/dex/classes.dex" "$BUILD/classes.dex"
 (cd "$BUILD" && zip -q -j unsigned.apk classes.dex)
+
+# Встроенный сервер (APK без Termux): payload с бандлом/админкой/картинками
+# и рантайм bun как native-библиотека (исполняется из nativeLibraryDir).
+if [ -f "$ROOT/build/server-payload.zip" ]; then
+  echo "→ встроенный сервер (payload + bun)"
+  if [ ! -f "$ROOT/build/embedded/bun-android/bun" ]; then
+    echo "ОШИБКА: есть payload, но нет рантайма build/embedded/bun-android/bun" >&2
+    exit 1
+  fi
+  rm -rf "$BUILD/embedded-stage"
+  mkdir -p "$BUILD/embedded-stage/assets" "$BUILD/embedded-stage/lib/arm64-v8a"
+  cp "$ROOT/build/server-payload.zip" "$BUILD/embedded-stage/assets/server-payload.zip"
+  cp "$ROOT/build/embedded/bun-android/bun" "$BUILD/embedded-stage/lib/arm64-v8a/libbun.so"
+  (cd "$BUILD/embedded-stage" && zip -q -r "$BUILD/unsigned.apk" assets lib)
+fi
 
 ALIGNED="$BUILD/unsigned.apk"
 if command -v zipalign >/dev/null 2>&1; then

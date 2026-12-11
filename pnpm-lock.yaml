@@ -181,6 +181,9 @@ importers:
       '@types/pngjs':
         specifier: ^6.0.5
         version: 6.0.5
+      esbuild:
+        specifier: latest
+        version: 0.28.2
       jpeg-js:
         specifier: ^0.4.4
         version: 0.4.4

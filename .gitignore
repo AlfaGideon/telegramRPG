@@ -8,3 +8,6 @@ backups/
 .DS_Store
 .vite/
 *.tsbuildinfo
+
+# артефакты встроенного сервера (payload, bun)
+build/
