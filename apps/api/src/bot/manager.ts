@@ -1937,7 +1937,15 @@ export async function startBot(token?: string): Promise<void> {
     throw new Error(lastError);
   }
 
-  const instance = new Bot(resolved);
+  // В esbuild-бандле grammy ломает выбор своего HTTP-клиента (известный баг:
+  // «Network request for 'deleteWebhook' failed!»), хотя обычный fetch
+  // до Telegram доходит (его подтверждает пробник getMe выше). Отдаём grammy
+  // проверенный наружный fetch — тогда бандл и рантайм не имеют значения.
+  const instance = new Bot(resolved, {
+    client: {
+      fetch: globalThis.fetch.bind(globalThis) as typeof fetch,
+    },
+  });
 
   instance.use(async (ctx, next) => {
     if (ctx.from) touchTelegramPlayer(ctx.from.id);

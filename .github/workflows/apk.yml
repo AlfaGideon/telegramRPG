@@ -102,6 +102,17 @@ jobs:
             git push
           fi
 
+      # version.txt — для OTA-проверки из приложения (Updater.java):
+      # приложение сравнивает versionCode внутри с versionCode в релизе.
+      - name: version.txt для OTA
+        if: github.ref == 'refs/heads/main'
+        run: |
+          VC=$(grep -o 'version-code [0-9]*' scripts/build-apk.sh | awk '{print $2}')
+          VN=$(grep -o 'version-name [0-9.]*' scripts/build-apk.sh | awk '{print $2}')
+          test -n "$VC"
+          printf 'versionCode=%s\nname=%s\n' "$VC" "$VN" > dist/version.txt
+          cat dist/version.txt
+
       - name: APK в релиз (ресурсы GitHub)
         if: github.ref == 'refs/heads/main'
         env:
@@ -111,4 +122,4 @@ jobs:
             gh release create apk-latest \
               --title "APK — последняя сборка" \
               --notes "Свежий APK из GitHub Actions (Workflow «APK»). Раздел «Ресурсы» этого релиза всегда содержит актуальную сборку: ставится поверх предыдущей версии."
-          gh release upload apk-latest dist/TelegramRPG-control.apk --clobber
+          gh release upload apk-latest dist/TelegramRPG-control.apk dist/version.txt --clobber
