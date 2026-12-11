@@ -254,6 +254,16 @@ public class OverlayService extends Service {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if (url.startsWith("rpg://start-server")) {
+                    Toast.makeText(OverlayService.this, "Запускаю сервер…", Toast.LENGTH_SHORT).show();
+                    ServerStarter.ensure(OverlayService.this, (online, message) -> {
+                        Toast.makeText(OverlayService.this, message, Toast.LENGTH_LONG).show();
+                        if (panelWeb != null) {
+                            panelWeb.loadUrl(PANEL_URL);
+                        }
+                    });
+                    return true;
+                }
                 if (url.startsWith("rpg://retry")) {
                     view.loadUrl(PANEL_URL);
                     return true;
@@ -397,8 +407,9 @@ public class OverlayService extends Service {
                 + "a{display:inline-block;margin-top:14px;padding:10px 14px;border-radius:9px;"
                 + "background:#d4a24c;color:#0b0d14;text-decoration:none;font-weight:bold;}</style></head><body>"
                 + "<h2>Сервер не отвечает</h2>"
-                + "<p>Панель и бот запускаются в AntiGem:</p>"
+                + "<p>Нажми — APK запустит сервер на телефоне. Или в AntiGem:</p>"
                 + "<p><code>cd telegramRPG &amp;&amp; pnpm serve</code></p>"
+                + "<a href=\"rpg://start-server\">▶ Запустить сервер</a> "
                 + "<a href=\"rpg://retry\">Проверить снова</a>"
                 + "</body></html>";
     }

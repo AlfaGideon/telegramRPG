@@ -12,6 +12,16 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
         SharedPreferences prefs = context.getSharedPreferences("control", Context.MODE_PRIVATE);
+
+        // Сервер (и бот вместе с ним) поднимаем при перезагрузке независимо от виджета.
+        if (prefs.getBoolean("server_autostart", true)) {
+            try {
+                ServerStarter.ensure(context, (online, message) -> { });
+            } catch (Exception ignored) {
+                // Фоновые ограничения Android — тогда сервер запустится из приложения.
+            }
+        }
+
         if (!prefs.getBoolean("overlay", false)) return;
         if (!Settings.canDrawOverlays(context)) return;
 
