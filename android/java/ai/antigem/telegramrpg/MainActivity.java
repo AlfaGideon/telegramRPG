@@ -57,6 +57,39 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** OTA: сверяет версию с релизом apk-latest и ставит обновление поверх. */
+    private void checkUpdates() {
+        Toast.makeText(this, "Проверяю обновления…", Toast.LENGTH_SHORT).show();
+        Updater.check(this, (newVersion, apkUrl, error) -> {
+            if (error != null) {
+                Toast.makeText(MainActivity.this, error, Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (newVersion == null) {
+                Toast.makeText(MainActivity.this,
+                        "Уже актуальная версия (v" + Updater.ownVersion(this) + ")",
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            new AlertDialog.Builder(MainActivity.this)
+                    .setTitle("Доступно обновление v" + newVersion)
+                    .setMessage("У тебя v" + Updater.ownVersion(this)
+                            + ". Скачать и установить поверх? Игровые данные сохранятся.")
+                    .setPositiveButton("Обновить", (dialog, which) -> {
+                        if (!Updater.canInstall(MainActivity.this)) {
+                            Toast.makeText(MainActivity.this,
+                                    "Разреши установку для этого приложения и нажми «Обновить» ещё раз",
+                                    Toast.LENGTH_LONG).show();
+                            Updater.openInstallPermission(MainActivity.this);
+                            return;
+                        }
+                        Updater.downloadAndInstall(MainActivity.this, apkUrl);
+                    })
+                    .setNegativeButton("Позже", null)
+                    .show();
+        });
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -107,6 +140,10 @@ public class MainActivity extends Activity {
             return true;
         });
         header.addView(widget, buttonParams());
+
+        TextView ota = makeButton("Обновить");
+        ota.setOnClickListener(v -> checkUpdates());
+        header.addView(ota, buttonParams());
 
         TextView reload = makeButton("↻");
         reload.setOnClickListener(v -> checkServer());
