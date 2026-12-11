@@ -1922,6 +1922,21 @@ export async function startBot(token?: string): Promise<void> {
   startedAt = null;
   stopping = false;
 
+  // Пробник сети: при недоступном Telegram — сразу понятная ошибка,
+  // а не вечный статус «Запускается».
+  try {
+    const me = await checkBotToken(resolved);
+    username = me.username;
+    logActivity(null, 'bot_start', `Попытка запуска @${me.username}`);
+  } catch (error) {
+    state = 'error';
+    bot = null;
+    const message = error instanceof Error ? error.message : String(error);
+    lastError = `Telegram не отвечает: ${message}. Проверь интернет/VPN на телефоне.`;
+    logActivity(null, 'bot_error', lastError);
+    throw new Error(lastError);
+  }
+
   const instance = new Bot(resolved);
 
   instance.use(async (ctx, next) => {
@@ -2163,14 +2178,48 @@ export async function startBot(token?: string): Promise<void> {
   bot = instance;
 
   try {
-    await instance.api.deleteWebhook({ drop_pending_updates: false });
-  } catch {
-    // Не критично: возможно, вебхука и не было.
+    await Promise.race([
+      instance.api.deleteWebhook({ drop_pending_updates: false }),
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error('deleteWebhook: таймаут 10 секунд')),
+          10_000,
+        ),
+      ),
+    ]);
+  } catch (error) {
+    // Без ответа от Telegram дальше бессмысленно идти — падаем явно.
+    if (stopping) return;
+    state = 'error';
+    bot = null;
+    const message = error instanceof Error ? error.message : String(error);
+    lastError = `Telegram не отвечает: ${message}. Проверь интернет/VPN на телефоне.`;
+    logActivity(null, 'bot_error', lastError);
+    throw new Error(lastError);
   }
+
+  // Дедлайн инициализации: если getMe внутри grammy зависнет,
+  // статус не должен навсегда остаться «Запускается».
+  let bootTimer: ReturnType<typeof setTimeout> | null = null;
+  const failBoot = (message: string): void => {
+    if (bootTimer) clearTimeout(bootTimer);
+    bootTimer = null;
+    if (state !== 'starting') return;
+    state = 'error';
+    lastError = message;
+    bot = null;
+    logActivity(null, 'bot_error', message);
+    void instance.stop().catch(() => undefined);
+  };
+  bootTimer = setTimeout(() => {
+    failBoot('Бот не подключился за 20 секунд — Telegram не отвечает. Проверь интернет/VPN.');
+  }, 20_000);
 
   instance
     .start({
       onStart: (info) => {
+        if (bootTimer) clearTimeout(bootTimer);
+        bootTimer = null;
         state = 'running';
         username = info.username ?? null;
         startedAt = new Date().toISOString();
@@ -2186,6 +2235,8 @@ export async function startBot(token?: string): Promise<void> {
     })
     .catch((error: unknown) => {
       if (stopping) return;
+      if (bootTimer) clearTimeout(bootTimer);
+      bootTimer = null;
       state = 'error';
       lastError = error instanceof Error ? error.message : String(error);
       bot = null;
