@@ -37,6 +37,18 @@ jobs:
           corepack prepare pnpm@latest --activate
           pnpm install --frozen-lockfile
 
+      # Ключ подписи должен быть один и тот же между сборками,
+      # иначе Android не даст обновить установленный APK поверх.
+      - name: Ключ подписи (кешируется)
+        uses: actions/cache@v4
+        with:
+          path: |
+            .antigem/android/release.keystore
+            .antigem/android/keystore.pass
+          key: apk-signing-${{ github.run_id }}
+          restore-keys: |
+            apk-signing-
+
       - name: Сборка APK
         run: |
           mkdir -p .antigem/android/android-35
