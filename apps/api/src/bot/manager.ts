@@ -198,7 +198,7 @@ function sceneKeyboard(scene: Scene, playerId: number): InlineKeyboard {
   for (const choice of visibleChoices(playerId, scene)) {
     keyboard.text(choice.label, `scene:${scene.id}:${choice.id}`).row();
   }
-  keyboard.text('🗺 Локация', 'menu:go').text('🎛 Меню', 'menu:main');
+  keyboard.text('🗺 Мир', 'menu:go').text('🎛 Меню', 'menu:main');
   return keyboard;
 }
 
@@ -240,40 +240,59 @@ function backToMenu(keyboard: InlineKeyboard): InlineKeyboard {
 }
 
 function mainMenuKeyboard(): InlineKeyboard {
+  // Плотное меню: 6 разделов, всё остальное — внутри подразделов.
   return new InlineKeyboard()
     .text('📖 Сюжет', 'menu:scene')
     .text('👤 Профиль', 'menu:profile')
     .row()
-    .text('🗺 Локация', 'menu:go')
-    .text('👥 Кто здесь', 'menu:who')
-    .row()
+    .text('🗺 Мир', 'menu:go')
     .text('💬 Чат', 'menu:chat')
-    .text('📣 Мировой чат', 'menu:global')
     .row()
-    .text('🏰 Гильдия', 'menu:guild')
-    .text('🛒 Рынок', 'menu:market')
+    .text('⚔️ Дела', 'menu:deeds')
+    .text('⋯ Ещё', 'menu:more');
+}
+
+function chatSubmenuKeyboard(): InlineKeyboard {
+  return new InlineKeyboard()
+    .text('💬 Локальный чат', 'menu:chat:local')
+    .text('📣 Мировой чат', 'menu:chat:global')
     .row()
+    .text('⬅️ Назад', 'menu:main');
+}
+
+function deedsSubmenuKeyboard(): InlineKeyboard {
+  return new InlineKeyboard()
     .text('⚔️ Дуэль', 'menu:duel')
     .text('🛏 Отдых', 'menu:rest')
     .row()
-    .text('🎒 Сумка', 'menu:bag')
+    .text('🛒 Рынок', 'menu:market')
+    .text('🎨 Лавка', 'menu:shop')
+    .row()
+    .text('🏰 Гильдия', 'menu:guild')
     .text('🏆 Топ', 'menu:top')
     .row()
+    .text('⬅️ Назад', 'menu:main');
+}
+
+function moreSubmenuKeyboard(): InlineKeyboard {
+  return new InlineKeyboard()
     .text('💎 Premium', 'menu:premium')
     .text('🎁 Бонус', 'menu:daily')
     .row()
-    .text('🎨 Лавка', 'menu:shop')
-    .text('🌍 Мир', 'menu:world')
-    .row()
     .text('❤️ Поддержать', 'menu:donate')
-    .text('ℹ️ Помощь', 'menu:help');
+    .text('🌍 Обзор мира', 'menu:world')
+    .row()
+    .text('ℹ️ Помощь', 'menu:help')
+    .text('⬅️ Назад', 'menu:main');
 }
 
 async function sendMainMenu(ctx: Context): Promise<void> {
   await ctx.reply(
     [
       '🎛 Меню',
-      'Всё управление — кнопками. Сюжет — «📖 Сюжет», персонаж — «👤 Профиль».',
+      '📖 Сюжет — история с картинками.',
+      '🗺 Мир — ты здесь: карта, действия и зрители.',
+      '⚙️ Остальное — в подразделах: Профиль, Чат, Дела, Ещё.',
     ].join('\n'),
     { reply_markup: mainMenuKeyboard() },
   );
@@ -284,14 +303,13 @@ async function sendHelp(ctx: Context): Promise<void> {
     [
       '⚔️ Как играть',
       '',
-      'Всё делается кнопками под сценой и в меню:',
-      '• «📖 Сюжет» — продолжить историю;',
-      '• «👤 Профиль» — статы, золото, сумка, гильдия;',
-      '• «🗺 Локация» и «👥 Кто здесь» — карта и игроки рядом;',
-      '• «💬 Чат» и «📣 Мировой чат» — общение (текст вводится сообщением);',
-      '• «🏰 Гильдия», «🛒 Рынок», «⚔️ Дуэль», «🛏 Отдых»;',
-      '• «🎒 Сумка» — зелья и предметы;',
-      '• «💎 Premium», «🎁 Бонус», «🎨 Лавка», «❤️ Поддержать».',
+      'Меню — шесть разделов, остальное в подразделах:',
+      '• «📖 Сюжет» — история с картинками и выборами;',
+      '• «👤 Профиль» — статы, сумка, топ;',
+      '• «🗺 Мир» — где ты сейчас: картина места, действия, выходы, зрители;',
+      '• «💬 Чат» — локальный и мировой чат;',
+      '• «⚔️ Дела» — дуэль, отдых, рынок, лавка, гильдия;',
+      '• «⋯ Ещё» — Premium, бонус, поддержка, обзор мира, помощь.',
       '',
       'Слеш-команд всего две: /start — войти в мир, /restart — начать заново.',
     ].join('\n'),
@@ -398,9 +416,9 @@ async function sendProfile(ctx: Context, playerId: number): Promise<void> {
   await ctx.reply(lines.join('\n'), {
     reply_markup: new InlineKeyboard()
       .text('🎒 Сумка', 'menu:bag')
-      .text('🗺 Локация', 'menu:go')
+      .text('🏆 Топ', 'menu:top')
       .row()
-      .text('🎨 Лавка', 'menu:shop')
+      .text('⚔️ Дела', 'menu:deeds')
       .text('⬅️ Меню', 'menu:main'),
   });
 }
@@ -709,10 +727,10 @@ function locationKeyboard(locationId: string, playerId: number): InlineKeyboard 
     keyboard.text(`→ ${locationName(exit)}`, `go:${exit}`).row();
   }
   keyboard
-    .text('📖 Сюжет', 'menu:scene')
-    .row()
     .text('👥 Кто здесь', 'menu:who')
+    .text('🌍 Обзор мира', 'menu:world')
     .row()
+    .text('📖 Сюжет', 'menu:scene')
     .text('⬅️ Меню', 'menu:main');
   return keyboard;
 }
@@ -745,6 +763,16 @@ function formatLocation(playerId: number, locationId: string): string {
   ].join('\n');
 }
 
+/** Картина локации: assets/scenes/loc_<id>.jpg (см. LOCATION_ART в build-scene-art.ts). */
+function locationImage(locationId: string): string | null {
+  const safe = locationId.replace(/[^a-z0-9]+/gi, '_');
+  for (const ext of ['jpg', 'png']) {
+    const file = path.join(SCENE_IMAGE_DIR, `loc_${safe}.${ext}`);
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
+
 async function sendLocation(
   ctx: Context,
   playerId: number,
@@ -752,9 +780,26 @@ async function sendLocation(
 ): Promise<void> {
   const character = getCharacter(playerId);
   if (!character) return;
-  await ctx.reply(`${prefix}${formatLocation(playerId, character.locationId)}`, {
-    reply_markup: locationKeyboard(character.locationId, playerId),
-  });
+  const text = `${prefix}${formatLocation(playerId, character.locationId)}`;
+  const keyboard = locationKeyboard(character.locationId, playerId);
+  const image = locationImage(character.locationId);
+  if (image) {
+    try {
+      if (text.length <= 1024) {
+        await ctx.replyWithPhoto(new InputFile(image), {
+          caption: text,
+          reply_markup: keyboard,
+        });
+        return;
+      }
+      await ctx.replyWithPhoto(new InputFile(image), { reply_markup: keyboard });
+      await ctx.reply(text);
+      return;
+    } catch {
+      // Картина не ушла — отдаём текстом, кнопки важнее картинки.
+    }
+  }
+  await ctx.reply(text, { reply_markup: keyboard });
 }
 
 
@@ -845,7 +890,7 @@ async function handleWho(ctx: Context): Promise<void> {
   if (here.length === 0) {
     await ctx.reply(`✧ ${location.name}\n\nЗдесь только ты. Пока что.`, {
       reply_markup: new InlineKeyboard()
-        .text('🗺 Локация', 'menu:go')
+        .text('🗺 Мир', 'menu:go')
         .text('⬅️ Меню', 'menu:main'),
     });
     return;
@@ -1077,7 +1122,7 @@ async function handleDuel(ctx: Context): Promise<void> {
       '⚔ Здесь нельзя драться. Ищи арену, северный тракт, лес или руины.',
       {
         reply_markup: new InlineKeyboard()
-          .text('🗺 Локация', 'menu:go')
+          .text('🗺 Мир', 'menu:go')
           .text('⬅️ Меню', 'menu:main'),
       },
     );
@@ -1623,10 +1668,28 @@ async function handleMenuCallback(ctx: Context, action: string): Promise<void> {
       await handleWho(ctx);
       return;
     case 'chat':
+      await ctx.reply('💬 Чат — выбери канал:', {
+        reply_markup: chatSubmenuKeyboard(),
+      });
+      return;
+    case 'chat:local':
       await sendChatView(ctx, playerId, 'local');
+      return;
+    case 'chat:global':
+      await sendChatView(ctx, playerId, 'global');
       return;
     case 'global':
       await sendChatView(ctx, playerId, 'global');
+      return;
+    case 'deeds':
+      await ctx.reply('⚔️ Дела — чем займёмся?', {
+        reply_markup: deedsSubmenuKeyboard(),
+      });
+      return;
+    case 'more':
+      await ctx.reply('⋯ Ещё', {
+        reply_markup: moreSubmenuKeyboard(),
+      });
       return;
     case 'guild':
       await sendGuildMenu(ctx, playerId);

@@ -58,6 +58,24 @@ const SCENE_ART: Record<string, string> = {
   s2_debt_end: 'loc/s2_debt_end.png',
 };
 
+/**
+ * Локация -> картинка для экрана «🗺 Мир» (бот).
+ * Имя файла: loc_<id, не-буквы -> _>.jpg — ту же трансформацию использует
+ * locationImage() в менеджере бота.
+ */
+const LOCATION_ART: Record<string, string> = {
+  'prologue/village': 'loc/village_gate.png',
+  'eldoria/square': 'loc/town_square.png',
+  'eldoria/temple': 'loc/boarded_temple.png',
+  'eldoria/forge': 'loc/forge.png',
+  'road/north': 'loc/s2_road.png',
+  'forest/whisper': 'loc/forest_trail.png',
+  'ruins/ash': 'loc/rift_clearing.png',
+  'capital/gate': 'loc/capital_gate.png',
+  arena: 'loc/training_yard.png',
+  'dungeon/echo': 'loc/tunnels.png',
+};
+
 const MAX_WIDTH = 1280;
 const QUALITY = 86;
 
@@ -92,8 +110,7 @@ function downscale(
 
 mkdirSync(OUT, { recursive: true });
 
-let total = 0;
-for (const [scene, relative] of Object.entries(SCENE_ART)) {
+function buildOne(relative: string, targetName: string): number {
   const file = path.join(ART, relative);
   const source = PNG.sync.read(readFileSync(file));
   const scaled = downscale(source, MAX_WIDTH);
@@ -101,12 +118,22 @@ for (const [scene, relative] of Object.entries(SCENE_ART)) {
     { width: scaled.width, height: scaled.height, data: scaled.data },
     QUALITY,
   );
-  const target = path.join(OUT, `${scene}.jpg`);
-  writeFileSync(target, encoded.data);
-  total += encoded.data.length;
+  writeFileSync(path.join(OUT, targetName), encoded.data);
   console.log(
-    `${scene}.jpg <- ${relative} (${scaled.width}x${scaled.height}, ${Math.round(encoded.data.length / 1024)} КБ)`,
+    `${targetName} <- ${relative} (${scaled.width}x${scaled.height}, ${Math.round(encoded.data.length / 1024)} КБ)`,
   );
+  return encoded.data.length;
 }
 
-console.log(`Готово: ${Object.keys(SCENE_ART).length} сцен, ${(total / 1024 / 1024).toFixed(1)} МБ`);
+let total = 0;
+for (const [scene, relative] of Object.entries(SCENE_ART)) {
+  total += buildOne(relative, `${scene}.jpg`);
+}
+for (const [locationId, relative] of Object.entries(LOCATION_ART)) {
+  const safe = locationId.replace(/[^a-z0-9]+/gi, '_');
+  total += buildOne(relative, `loc_${safe}.jpg`);
+}
+
+console.log(
+  `Готово: ${Object.keys(SCENE_ART).length} сцен + ${Object.keys(LOCATION_ART).length} локаций, ${(total / 1024 / 1024).toFixed(1)} МБ`,
+);
