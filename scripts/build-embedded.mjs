@@ -32,8 +32,10 @@ await build({
       'const __filename = __ftp(import.meta.url);',
     ].join('\n'),
   },
-  // Всё нативное/внешнее — только бьютин node.
-  external: [],
+  // grammy выносим из бандла: его рантайм-детект HTTP-клиента (node-fetch +
+  // ponyfill abort-controller) esbuild ломает — бот терял связь с Telegram
+  // при полностью рабочей сети. В payload ставится настоящим пакетом.
+  external: ['grammy'],
 });
 
 console.log('Бандл готов:', OUT);
