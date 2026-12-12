@@ -9,6 +9,7 @@ import java.io.File;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -49,6 +50,8 @@ public final class Updater {
     private static volatile Integer cachedVersion;
     private static volatile String cachedUrl;
     private static volatile long cachedSize;
+    /** Отпечаток подписи (SHA-256 сертификата) из version.txt; null — нет данных. */
+    private static volatile String lastRemoteCert;
 
     private Updater() {
     }
@@ -102,13 +105,26 @@ public final class Updater {
                     return;
                 }
 
-                int remote = fetchVersionCode(versionUrl);
+                int remote = fetchVersionInfo(versionUrl);
                 int own = ownVersion(context);
                 if (remote <= own) {
                     cachedVersion = null;
                     cachedUrl = null;
                     cachedSize = 0;
+                    lastRemoteCert = null;
                     main.post(() -> callback.onResult(null, null, null));
+                    return;
+                }
+                // Подпись: если отпечаток установленного приложения отличается
+                // от подписи релиза — установка заведомо не пройдёт. Говорим
+                // об этом сразу, вместо «неизвестно» после скачивания.
+                String remoteCert = lastRemoteCert;
+                String localCert = installedCert(context);
+                if (remoteCert != null && localCert != null && !remoteCert.equals(localCert)) {
+                    fail(main, callback, "Подпись обновления не совпадает с установленным "
+                            + "приложением — поверх оно не встанет. Один раз установи APK "
+                            + "вручную из релиза apk-latest (поверх, данные сохранятся), "
+                            + "после этого обновления пойдут как обычно.");
                     return;
                 }
                 String url = apkAsset.getString("browser_download_url");
@@ -127,7 +143,7 @@ public final class Updater {
         main.post(() -> callback.onResult(null, null, message));
     }
 
-    private static int fetchVersionCode(String url) throws Exception {
+    private static int fetchVersionInfo(String url) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         conn.setConnectTimeout(10_000);
         conn.setReadTimeout(10_000);
@@ -136,11 +152,49 @@ public final class Updater {
             int len = in.read(buf);
             String text = new String(buf, 0, Math.max(len, 0), StandardCharsets.UTF_8);
             Matcher m = Pattern.compile("versionCode\\s*=\\s*(\\d+)").matcher(text);
-            if (m.find()) return Integer.parseInt(m.group(1));
-            throw new IllegalArgumentException("version.txt без versionCode");
+            if (!m.find()) throw new IllegalArgumentException("version.txt без versionCode");
+            lastRemoteCert = null;
+            Matcher c = Pattern.compile("certSha256\\s*=\\s*([0-9a-fA-F]+)").matcher(text);
+            if (c.find()) lastRemoteCert = c.group(1).toUpperCase(java.util.Locale.ROOT);
+            return Integer.parseInt(m.group(1));
         } finally {
             conn.disconnect();
         }
+    }
+
+    /** SHA-256 сертификата установленного приложения (без двоеточий, верхний регистр). */
+    private static String installedCert(Context context) {
+        try {
+            PackageManager pm = context.getPackageManager();
+            PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 28) {
+                info = pm.getPackageInfo(context.getPackageName(),
+                        PackageManager.GET_SIGNING_CERTIFICATES);
+                if (info.signingInfo == null) return null;
+                Signature[] sigs = info.signingInfo.getApkContentsSigners();
+                if (sigs == null || sigs.length == 0) return null;
+                return sha256Hex(sigs[0].toByteArray());
+            }
+            //noinspection deprecation
+            info = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES);
+            //noinspection deprecation
+            if (info.signatures == null || info.signatures.length == 0) return null;
+            //noinspection deprecation
+            return sha256Hex(info.signatures[0].toByteArray());
+        } catch (Exception e) {
+            Log.w(TAG, "installedCert failed", e);
+            return null;
+        }
+    }
+
+    private static String sha256Hex(byte[] data) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        byte[] digest = md.digest(data);
+        StringBuilder sb = new StringBuilder(digest.length * 2);
+        for (byte b : digest) {
+            sb.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xff));
+        }
+        return sb.toString();
     }
 
     /**
@@ -162,11 +216,19 @@ public final class Updater {
                             "мало места: освободи ~" + (expected * 3 / 1024 / 1024) + " МБ");
                 }
 
-                long written = downloadToFile(url, apk);
-                if (expected > 0 && written != expected) {
-                    throw new IllegalStateException(
-                            "скачано " + written + " из " + expected + " байт (обрыв сети)");
+                long written = 0;
+                IllegalStateException sizeError = null;
+                for (int attempt = 1; attempt <= 3; attempt += 1) {
+                    written = downloadToFile(url, apk);
+                    if (expected <= 0 || written == expected) {
+                        sizeError = null;
+                        break;
+                    }
+                    sizeError = new IllegalStateException(
+                            "скачано " + written + " из " + expected
+                                    + " байт (обрыв сети), попытка " + attempt + "/3");
                 }
+                if (sizeError != null) throw sizeError;
                 if (!looksLikeApk(apk)) {
                     throw new IllegalStateException("файл повреждён — это не APK");
                 }
@@ -262,6 +324,10 @@ public final class Updater {
         return true;
     }
 
+    private static android.content.SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences("control", Context.MODE_PRIVATE);
+    }
+
     /** Приём результата установки от системного пакетного менеджера. */
     public static class UpdateReceiver extends BroadcastReceiver {
         @Override
@@ -278,6 +344,7 @@ public final class Updater {
                     break;
                 }
                 case PackageInstaller.STATUS_SUCCESS:
+                    prefs(context).edit().remove("last_ota_error").apply();
                     Toast.makeText(context,
                             "Обновление установлено. Открой приложение заново.",
                             Toast.LENGTH_LONG).show();
@@ -288,6 +355,7 @@ public final class Updater {
                     String pretty = message != null
                             ? message
                             : "система не приняла файл — нажми «Обновить» ещё раз";
+                    prefs(context).edit().putString("last_ota_error", pretty).apply();
                     Toast.makeText(context,
                             "Установка не удалась: " + pretty,
                             Toast.LENGTH_LONG).show();

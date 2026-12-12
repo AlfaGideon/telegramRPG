@@ -71,10 +71,15 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT).show();
                 return;
             }
+            String lastError = prefs.getString("last_ota_error", null);
+            if (lastError != null) {
+                prefs.edit().remove("last_ota_error").apply();
+            }
             new AlertDialog.Builder(MainActivity.this)
                     .setTitle("Доступно обновление v" + newVersion)
                     .setMessage("У тебя v" + Updater.ownVersion(this)
-                            + ". Скачать и установить поверх? Игровые данные сохранятся.")
+                            + ". Скачать и установить поверх? Игровые данные сохранятся."
+                            + (lastError != null ? "\n\nПрошлый раз установка не удалась: " + lastError : ""))
                     .setPositiveButton("Обновить", (dialog, which) -> {
                         if (!Updater.canInstall(MainActivity.this)) {
                             Toast.makeText(MainActivity.this,

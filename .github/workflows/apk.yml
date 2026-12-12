@@ -110,7 +110,12 @@ jobs:
           VC=$(grep -o 'version-code [0-9]*' scripts/build-apk.sh | awk '{print $2}')
           VN=$(grep -o 'version-name [0-9.]*' scripts/build-apk.sh | awk '{print $2}')
           test -n "$VC"
-          printf 'versionCode=%s\nname=%s\n' "$VC" "$VN" > dist/version.txt
+          # Отпечаток подписи (SHA-256 сертификата) — приложение сверяет его
+          # с установленным ДО скачивания и внятно сообщает о несовпадении.
+          CERT=$(keytool -printcert -jarfile dist/TelegramRPG-control.apk \
+            | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ':' | tr 'a-f' 'A-F')
+          test -n "$CERT"
+          printf 'versionCode=%s\nname=%s\ncertSha256=%s\n' "$VC" "$VN" "$CERT" > dist/version.txt
           cat dist/version.txt
 
       - name: APK в релиз (ресурсы GitHub)
