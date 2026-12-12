@@ -38,8 +38,8 @@ aapt2 link \
   --java "$BUILD/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 33 \
-  --version-code 10 \
-  --version-name 1.9 \
+  --version-code 11 \
+  --version-name 1.10 \
   --auto-add-overlay
 
 echo "→ Java"
