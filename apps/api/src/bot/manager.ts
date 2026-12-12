@@ -86,6 +86,7 @@ import {
   mapText,
   passNameAt,
   isPassCell,
+  questDirection,
   type WorldPos,
 } from './world';
 import { LOCATION_EVENTS, type LocationEvent } from './location-events';
@@ -686,7 +687,35 @@ async function handleSceneCallback(
     await sendScene(ctx, profile.playerId, choice.next, logPrefix);
     return;
   }
-  await sendWorld(ctx, profile.playerId, logPrefix);
+  // Одиночное короткое сообщение: лог выбора + куда идти за квестом.
+  // Без карты, биомов и фото — это отдельный экран «🗺 Мир».
+  await sendQuestNudge(ctx, profile.playerId, logPrefix);
+}
+
+async function sendQuestNudge(
+  ctx: Context,
+  playerId: number,
+  prefix: string,
+): Promise<void> {
+  const pos = getWorldPos(playerId);
+  const current = currentSceneId(playerId);
+  const anchor = SCENE_ANCHORS[current] ?? null;
+  const lines = [prefix.trimEnd()];
+  if (anchor) {
+    const title = getScene(current).title;
+    const dir = questDirection(pos, anchor);
+    lines.push(
+      '',
+      dir === 'здесь же'
+        ? `📌 «${title}» — ждёт здесь.`
+        : `📌 «${title}»: ${dir} — иди к клетке ! на карте.`,
+    );
+  }
+  await ctx.reply(lines.join('\n'), {
+    reply_markup: new InlineKeyboard()
+      .text('🗺 Мир', 'menu:go')
+      .text('🎛 Меню', 'menu:main'),
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -921,16 +950,22 @@ async function sendWorld(ctx: Context, playerId: number, prefix = ''): Promise<v
 
   const lines: string[] = [];
   if (prefix.trim().length > 0) lines.push(prefix.trimEnd(), '');
-  lines.push(`🌍 ${biome?.name ?? 'Край карты'}`);
-  if (biome?.desc) lines.push(biome.desc);
-  if (location) {
-    lines.push('', `✧ ${escapeHtml(location.name)}`);
-    if (location.description) lines.push(escapeHtml(location.description));
-  }
+  // Компактный заголовок: одно место + биом, без «полотна» описаний.
+  lines.push(
+    location
+      ? `✧ ${escapeHtml(location.name)} · ${biome?.name ?? ''}`
+      : `🌍 ${biome?.name ?? 'Край карты'}`,
+  );
   lines.push('', `<pre>${mapText(pos, anchor)}</pre>`, '', MAP_LEGEND);
   if (anchor) {
     const quest = getScene(current);
-    lines.push('', `📌 Квест: «${escapeHtml(quest.title)}» — иди к клетке ! на карте.`);
+    const dir = questDirection(pos, anchor);
+    lines.push(
+      '',
+      dir === 'здесь же'
+        ? `📌 «${escapeHtml(quest.title)}» — ждёт здесь.`
+        : `📌 «${escapeHtml(quest.title)}»: ${dir} — иди к клетке !.`,
+    );
   }
 
   const caption = lines.join('\n');
@@ -994,11 +1029,9 @@ async function handleWorldMove(
     if (character && character.locationId !== landmarkId) {
       teleportPlayer(who.playerId, landmarkId);
     }
-    prefix = `✧ ${escapeHtml(locationName(landmarkId))}\n\n`;
+    // Заголовок экрана и так покажет место и биом — без лишних строк.
   } else if (crossing && isPassCell(to)) {
     prefix = `🛤 ${passNameAt(to) ?? 'Переход'}\n\n`;
-  } else if (crossing) {
-    prefix = `→ ${toBiome?.name ?? ''}\n\n`;
   }
 
   const current = currentSceneId(who.playerId);

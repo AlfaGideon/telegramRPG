@@ -227,6 +227,35 @@ export const MAP_LEGEND = [
   '* снег  ~ берег',
 ].join('\n');
 
+const DIRECTION_LABELS: Record<string, string> = {
+  n: 'к северу',
+  s: 'к югу',
+  w: 'к западу',
+  e: 'к востоку',
+  ne: 'к северо-востоку',
+  nw: 'к северо-западу',
+  se: 'к юго-востоку',
+  sw: 'к юго-западу',
+};
+
+function pluralKletka(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'клетка';
+  if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return 'клетки';
+  return 'клеток';
+}
+
+/** «1 клетка к северу», «5 клеток к юго-востоку» — для подсказок квеста. */
+export function questDirection(from: WorldPos, to: WorldPos): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.abs(dx) + Math.abs(dy);
+  if (dist === 0) return 'здесь же';
+  const key = `${dy < 0 ? 'n' : dy > 0 ? 's' : ''}${dx > 0 ? 'e' : dx < 0 ? 'w' : ''}`;
+  return `${dist} ${pluralKletka(dist)} ${DIRECTION_LABELS[key] ?? ''}`.trim();
+}
+
 /** Текст карты 10×10: @ — игрок, ! — якорь текущего квеста, + — проходы. */
 export function mapText(player: WorldPos, quest: WorldPos | null): string {
   const questKey = quest ? cellKey(quest) : null;
