@@ -5,6 +5,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import java.io.File;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -47,6 +48,7 @@ public final class Updater {
 
     private static volatile Integer cachedVersion;
     private static volatile String cachedUrl;
+    private static volatile long cachedSize;
 
     private Updater() {
     }
@@ -105,12 +107,14 @@ public final class Updater {
                 if (remote <= own) {
                     cachedVersion = null;
                     cachedUrl = null;
+                    cachedSize = 0;
                     main.post(() -> callback.onResult(null, null, null));
                     return;
                 }
                 String url = apkAsset.getString("browser_download_url");
                 cachedVersion = remote;
                 cachedUrl = url;
+                cachedSize = apkAsset.optLong("size", 0);
                 main.post(() -> callback.onResult(remote, url, null));
             } catch (Exception e) {
                 Log.w(TAG, "check failed", e);
@@ -139,34 +143,47 @@ public final class Updater {
         }
     }
 
-    /** Скачивает APK и запускает системную установку поверх. */
+    /**
+     * Скачивает APK в файл, проверяет размер и только потом передаёт
+     * в PackageInstaller. Обрыв связи раньше молча отдавал битый файл
+     * в установщик — система отвечала «Не удалось установить: неизвестно».
+     */
     public static void downloadAndInstall(final Activity activity, final String url) {
         Toast.makeText(activity, "Скачиваю обновление…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
             PackageInstaller.Session session = null;
+            final File apk = new File(activity.getCacheDir(), "update.apk");
             try {
+                long expected = cachedSize;
+                long free = activity.getCacheDir().getUsableSpace();
+                if (expected > 0 && free < expected * 3) {
+                    throw new IllegalStateException(
+                            "мало места: освободи ~" + (expected * 3 / 1024 / 1024) + " МБ");
+                }
+
+                long written = downloadToFile(url, apk);
+                if (expected > 0 && written != expected) {
+                    throw new IllegalStateException(
+                            "скачано " + written + " из " + expected + " байт (обрыв сети)");
+                }
+                if (!looksLikeApk(apk)) {
+                    throw new IllegalStateException("файл повреждён — это не APK");
+                }
+
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                         PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(activity.getPackageName());
                 int sessionId = installer.createSession(params);
                 session = installer.openSession(sessionId);
 
-                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setConnectTimeout(15_000);
-                conn.setReadTimeout(60_000);
-                conn.setInstanceFollowRedirects(true);
-                long total = conn.getContentLength();
-
-                try (OutputStream out = session.openWrite("update", 0, total > 0 ? total : -1)) {
-                    try (InputStream in = conn.getInputStream()) {
+                try (OutputStream out = session.openWrite("update", 0, apk.length())) {
+                    try (InputStream in = new java.io.FileInputStream(apk)) {
                         byte[] buf = new byte[64 * 1024];
                         int n;
                         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                     }
                     session.fsync(out);
-                } finally {
-                    conn.disconnect();
                 }
 
                 Intent callback = new Intent(activity, UpdateReceiver.class);
@@ -175,6 +192,8 @@ public final class Updater {
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 session.commit(pending.getIntentSender());
                 session = null; // ownership transferred
+                //noinspection ResultOfMethodCallIgnored
+                apk.delete();
             } catch (Exception e) {
                 Log.e(TAG, "download failed", e);
                 if (session != null) {
@@ -183,11 +202,47 @@ public final class Updater {
                     } catch (Exception ignored) {
                     }
                 }
-                final String message = "Не удалось скачать: " + e.getMessage();
+                //noinspection ResultOfMethodCallIgnored
+                apk.delete();
+                final String message = "Не удалось обновить: " + e.getMessage()
+                        + ". Нажми «Обновить» ещё раз.";
                 new Handler(Looper.getMainLooper()).post(() ->
                         Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
             }
         }, "rpg-ota-download").start();
+    }
+
+    /** Скачивание в файл; возвращает число записанных байт. */
+    private static long downloadToFile(String url, File out) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(15_000);
+        conn.setReadTimeout(120_000);
+        conn.setInstanceFollowRedirects(true);
+        long written = 0;
+        try (InputStream in = conn.getInputStream();
+             OutputStream os = new java.io.FileOutputStream(out)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                os.write(buf, 0, n);
+                written += n;
+            }
+            os.flush();
+        } finally {
+            conn.disconnect();
+        }
+        return written;
+    }
+
+    /** APK — zip: первые байты «PK». */
+    private static boolean looksLikeApk(File file) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+            int a = in.read();
+            int b = in.read();
+            return a == 'P' && b == 'K';
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** Разрешение «установка из неизвестных источников» для этого приложения. */
@@ -229,9 +284,12 @@ public final class Updater {
                     break;
                 default: {
                     String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                    Log.e(TAG, "install failed: " + message);
+                    Log.e(TAG, "install failed: status=" + status + " msg=" + message);
+                    String pretty = message != null
+                            ? message
+                            : "система не приняла файл — нажми «Обновить» ещё раз";
                     Toast.makeText(context,
-                            "Установка не удалась: " + (message == null ? "неизвестно" : message),
+                            "Установка не удалась: " + pretty,
                             Toast.LENGTH_LONG).show();
                     break;
                 }
