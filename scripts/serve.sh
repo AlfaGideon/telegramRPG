@@ -4,6 +4,14 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p data
 
+# Несекретные настройки (PORT, DATA_DIR, WEB_ORIGINS…) из .env, если файл есть.
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+
 if [ -f data/api.pid ]; then
   PID=$(cat data/api.pid)
   if kill -0 "$PID" 2>/dev/null; then
