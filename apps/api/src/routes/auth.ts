@@ -7,27 +7,38 @@ import {
   verifyAdmin,
   writeAudit,
 } from '@rpg/core';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { isAllowedOrigin, sessionCookiePolicy } from '../web-origins';
 
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
 
 function setSessionCookies(
+  request: FastifyRequest,
   reply: FastifyReply,
   token: string,
   csrf: string,
 ): void {
+  const policy = sessionCookiePolicy(request.headers.origin);
   reply.setCookie('sid', token, {
     path: '/',
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: policy.sameSite,
+    secure: policy.secure,
     maxAge: SESSION_MAX_AGE,
   });
   reply.setCookie('csrf', csrf, {
     path: '/',
     httpOnly: false,
-    sameSite: 'strict',
+    sameSite: policy.sameSite,
+    secure: policy.secure,
     maxAge: SESSION_MAX_AGE,
   });
+}
+
+function clearSessionCookies(request: FastifyRequest, reply: FastifyReply): void {
+  const policy = sessionCookiePolicy(request.headers.origin);
+  reply.clearCookie('sid', { path: '/', sameSite: policy.sameSite, secure: policy.secure });
+  reply.clearCookie('csrf', { path: '/', sameSite: policy.sameSite, secure: policy.secure });
 }
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
@@ -37,8 +48,13 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const session = token ? getSession(token) : null;
 
     if (token && !session) {
-      reply.clearCookie('sid', { path: '/' });
-      reply.clearCookie('csrf', { path: '/' });
+      clearSessionCookies(request, reply);
+    }
+
+    // Страница на GitHub Pages не может прочитать cookie чужого домена,
+    // поэтому CSRF-токен отдаём заголовком (он виден только разрешённым origin).
+    if (session && isAllowedOrigin(request.headers.origin)) {
+      reply.header('x-csrf-token', session.csrf);
     }
 
     return {
@@ -78,7 +94,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
       const admin = createAdmin(username, password, 'superadmin');
       const session = createSession(admin.id);
-      setSessionCookies(reply, session.token, session.csrf);
+      setSessionCookies(request, reply, session.token, session.csrf);
+      if (isAllowedOrigin(request.headers.origin)) {
+        reply.header('x-csrf-token', session.csrf);
+      }
       writeAudit(admin.id, 'auth.setup', 'admin', admin.id, {
         username: admin.username,
       });
@@ -106,7 +125,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       }
 
       const session = createSession(admin.id);
-      setSessionCookies(reply, session.token, session.csrf);
+      setSessionCookies(request, reply, session.token, session.csrf);
+      if (isAllowedOrigin(request.headers.origin)) {
+        reply.header('x-csrf-token', session.csrf);
+      }
       writeAudit(admin.id, 'auth.login', 'admin', admin.id);
 
       return { admin };
@@ -123,8 +145,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       destroySession(token);
     }
 
-    reply.clearCookie('sid', { path: '/' });
-    reply.clearCookie('csrf', { path: '/' });
+    clearSessionCookies(request, reply);
     return { ok: true };
   });
 }

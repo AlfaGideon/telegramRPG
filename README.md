@@ -80,6 +80,25 @@ pnpm dev
 
 Оплата работает через Stars (`XTR`) — токен платёжного провайдера не нужен. Цена Premium и срок задаются в «Настройках», каталог косметики и ручная выдача прав — на странице «Монетизация». Возврат платежа отзывает выданное право; Premium-срок возвратом не укорачивается (при необходимости снимите статус вручную в карточке игрока).
 
+## Публикация панели на GitHub Pages
+
+GitHub Pages раздаёт только статику, поэтому на Pages выкладывается собранная админка (`apps/web/dist`), а данные она берёт из вашего API — сервер Fastify с ботом должен быть доступен снаружи по HTTPS (например, через `cloudflared tunnel` или VPS).
+
+1. **Включить Pages:** Settings → Pages → Build and deployment → Source: **GitHub Actions**. Это делает только владелец репозитория: `GITHUB_TOKEN` не может создать сайт. Пока Pages выключен, workflow «Pages» собирает панель, но деплой пропускает и пишет предупреждение.
+2. **Указать адрес API для сборки:** Settings → Secrets and variables → Actions → Variables → новая переменная `API_URL` = `https://ваш-домен-API` (без `/api`). Она подставляется в сборку как `VITE_API_URL`; если пусто, панель будет стучаться на свой же origin `github.io` и покажет ошибку подключения.
+3. **Разрешить origin Pages на сервере:** в `.env` рядом с API добавьте
+   `WEB_ORIGINS=https://<владелец>.github.io` (для этого репозитория — `https://alfagideon.github.io`) и перезапустите сервер. Для этих origin включаются CORS и cookie `SameSite=None; Secure`; остальные origin по-прежнему не получают CORS-заголовков, а свой origin (127.0.0.1:3000, APK) продолжает работать на `SameSite=Strict`.
+4. **Запустить workflow «Pages»** (push в `main` или вручную Actions → Pages → Run workflow). Панель откроется на `https://<владелец>.github.io/<репозиторий>/`.
+
+Локальная проверка Pages-сборки:
+
+```bash
+pnpm build:pages          # VITE_BASE_PATH=/telegramRPG/ → dist с 404.html
+VITE_BASE_PATH=/demo/ VITE_API_URL=https://api.example.com pnpm --filter @rpg/web build:pages
+```
+
+Сборка кладёт рядом с `index.html` копию `404.html`: GitHub Pages отдаёт её на любой путь внутри `/telegramRPG/...`, и клиентский роутер сам разбирает маршрут (SPA-фолбэк). Обычная сборка `pnpm build` и self-hosted режим не меняются: `base = /`, API — свой origin.
+
 ## Структура
 
 ```

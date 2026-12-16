@@ -1,0 +1,94 @@
+name: Pages
+
+# Публикация веб-админки (apps/web) на GitHub Pages.
+# Статика собирается здесь и выкладывается артефактом: Pages раздаёт
+# только её, а панель обращается к внешнему API по адресу из VITE_API_URL
+# (переменная репозитория API_URL, Settings → Variables).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      pages-enabled: ${{ steps.pages-check.outputs.enabled }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 22 + кеш pnpm
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Зависимости
+        run: pnpm install --frozen-lockfile
+
+      # База сборки — имя репозитория: проект публикуется как
+      # https://<owner>.github.io/<repo>/. Адрес API — из переменной репозитория.
+      - name: Сборка панели
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "${VITE_API_URL}" ]; then
+            echo "::warning title=VITE_API_URL не задан::Панель на Pages не сможет обратиться к API. Задайте переменную репозитория API_URL (Settings → Secrets and variables → Actions → Variables), например https://rpg.example.com, и перезапустите workflow."
+          fi
+          pnpm --filter @rpg/web build:pages
+          test -f apps/web/dist/index.html
+          test -f apps/web/dist/404.html
+          grep -q "${VITE_BASE_PATH}assets/" apps/web/dist/index.html
+
+      # Pages включает только владелец репозитория (Settings → Pages →
+      # Source: GitHub Actions): GITHUB_TOKEN не может создать сайт.
+      # Пока Pages выключен — сборка зелёная, деплой пропускается.
+      - name: Проверка, включён ли Pages
+        id: pages-check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=GitHub Pages не включён::Settings → Pages → Build and deployment → Source: GitHub Actions, затем перезапустите workflow «Pages»."
+          fi
+
+      - name: Артефакт Pages
+        if: steps.pages-check.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages-enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Деплой на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -8,6 +8,22 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Адрес API. По умолчанию (свой сервер, APK, dev-прокси) — тот же
+ * origin, что и у панели: `/api`. Для GitHub Pages сборка получает
+ * внешний адрес через VITE_API_URL (например, https://rpg.example.com).
+ */
+const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : '/api';
+const CROSS_ORIGIN = API_ORIGIN !== '';
+
+/** Полный URL эндпоинта API (для fetch, EventSource и т.п.). */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
+let csrfFromHeader: string | null = null;
+
 function getCookie(name: string): string | null {
   const prefix = `${name}=`;
   const found = document.cookie
@@ -27,17 +43,22 @@ export async function api<T>(
     headers['content-type'] = 'application/json';
   }
   if (method !== 'GET' && method !== 'HEAD') {
-    const csrf = getCookie('csrf');
+    // При своём origin CSRF лежит в cookie, при внешнем API cookie
+    // чужого домена недоступна — сервер отдаёт токен в заголовке.
+    const csrf = csrfFromHeader ?? (CROSS_ORIGIN ? null : getCookie('csrf'));
     if (csrf) headers['x-csrf-token'] = csrf;
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers,
-    credentials: 'same-origin',
+    credentials: CROSS_ORIGIN ? 'include' : 'same-origin',
     body:
       options.body === undefined ? undefined : JSON.stringify(options.body),
   });
+
+  const csrfHeader = response.headers.get('x-csrf-token');
+  if (csrfHeader) csrfFromHeader = csrfHeader;
 
   if (!response.ok) {
     let message = `Ошибка ${response.status}`;
