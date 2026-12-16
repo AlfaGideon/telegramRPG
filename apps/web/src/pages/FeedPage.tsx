@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { apiUrl } from '../api';
 import { EmptyState } from '../components/ui';
 import { activityIcon, timeAgo } from '../format';
 import type { Activity } from '../types';
@@ -24,7 +25,9 @@ export function FeedPage() {
       return;
     }
 
-    const source = new EventSource('/api/feed');
+    // При внешнем API (GitHub Pages) EventSource идёт на его origin
+    // и браузер сам прикладывает cookie сессии (credentials: include).
+    const source = new EventSource(apiUrl('/feed'), { withCredentials: true });
 
     source.onopen = () => setConnected(true);
     source.onerror = () => setConnected(false);

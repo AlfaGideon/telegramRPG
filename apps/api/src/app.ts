@@ -1,10 +1,12 @@
 import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { ROOT_DIR, getDb } from '@rpg/core';
 import Fastify from 'fastify';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { isAllowedOrigin } from './web-origins';
 import { authRoutes } from './routes/auth';
 import { botRoutes } from './routes/bot';
 import { feedRoutes } from './routes/feed';
@@ -23,6 +25,18 @@ export async function buildApp() {
   });
 
   await app.register(cookie);
+  // Панель на GitHub Pages ходит в этот API с другого origin.
+  // Разрешены только origin из WEB_ORIGINS (см. .env.example).
+  await app.register(cors, {
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, false);
+      callback(null, isAllowedOrigin(origin));
+    },
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['content-type', 'x-csrf-token'],
+    exposedHeaders: ['x-csrf-token'],
+  });
   await app.register(rateLimit, {
     global: true,
     max: 600,
